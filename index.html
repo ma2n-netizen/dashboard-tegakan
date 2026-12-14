@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Monitoring Tegakan (ROW) — PT PLN (Persero) UPT Palembang &amp; Babel</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23FFF200'/%3E%3Cpath d='M8 22 Q20 15 32 22 T56 22' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpath d='M8 33 Q20 26 32 33 T56 33' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpath d='M8 44 Q20 37 32 44 T56 44' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpolygon points='36,6 18,35 31,35 24,58 46,27 33,27' fill='%23ED1C24'/%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script src="./data/tegakan_data.js?v=20261214-1"></script>
+  <style>
+    :root {
+      --bg-page: #f0f5fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #d8e3ee;
+      --text-main: #0f2537;
+      --text-muted: #52687c;
+      --pln-navy: #002b54;
+      --pln-blue: #005f9e;
+      --pln-cyan: #00a2b9;
+      --pln-yellow: #ffd100;
+      --c-kritis: #dc2626;
+      --c-b1: #ea580c;
+      --c-b2: #ca8a04;
+      --c-normal: #16a34a;
+      --shadow: 0 2px 10px rgba(0, 43, 84, 0.07);
+      --radius: 12px;
+    }
+
+    body.theme-dark {
+      --bg-page: #0b1420;
+      --bg-card: #132030;
+      --bg-subtle: #1a2a3e;
+      --border: #263b54;
+      --text-main: #e8f1fa;
+      --text-muted: #93abc4;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    /* Header (non-sticky per workspace standard) */
+    header.top-header {
+      background: linear-gradient(115deg, var(--pln-navy) 0%, var(--pln-blue) 60%, var(--pln-cyan) 100%);
+      color: #ffffff;
+      padding: 16px 24px;
+      border-bottom: 4px solid var(--pln-yellow);
+      box-shadow: 0 3px 14px rgba(0, 43, 84, 0.22);
+    }
+
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .pln-logo-wrap {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 4px 6px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .brand-text h1 {
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+
+    .brand-text .subtitle {
+      font-size: 0.83rem;
+      color: #d9f1ff;
+      margin-top: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-pill {
+      background: rgba(255, 209, 0, 0.2);
+      border: 1px solid rgba(255, 209, 0, 0.6);
+      color: #fff6b8;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.76rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.26); transform: translateY(-1px); }
+    .btn-yellow {
+      background: var(--pln-yellow);
+      color: var(--pln-navy);
+      border-color: var(--pln-yellow);
+    }
+    .btn-yellow:hover { background: #ffe047; }
+    .btn-outline {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: var(--bg-subtle); border-color: var(--pln-blue); }
+    .btn-sm { padding: 5px 10px; font-size: 0.76rem; }
+
+    /* Main container */
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 170px;
+      flex: 1 1 180px;
+    }
+    .filter-group.wide { flex: 2 1 280px; }
+    .filter-group label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+    }
+
+    .filter-group select,
+    .filter-group input {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 500;
+      outline: none;
+    }
+    .filter-group select:focus,
+    .filter-group input:focus {
+      border-color: var(--pln-cyan);
+      box-shadow: 0 0 0 2px rgba(0, 162, 185, 0.2);
+    }
+
+    /* Tabs */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      padding: 9px 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .tab-btn:hover { color: var(--pln-blue); border-color: var(--pln-blue); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--pln-navy), var(--pln-blue));
+      color: #ffffff;
+      border-color: var(--pln-navy);
+      box-shadow: 0 3px 10px rgba(0, 95, 158, 0.25);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 760px) {
+      .kpi-grid, .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--pln-blue);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-card.k-kritis { border-top-color: var(--c-kritis); }
+    .kpi-card.k-b1 { border-top-color: var(--c-b1); }
+    .kpi-card.k-b2 { border-top-color: var(--c-b2); }
+    .kpi-card.k-normal { border-top-color: var(--c-normal); }
+    .kpi-card.k-cyan { border-top-color: var(--pln-cyan); }
+    .kpi-card.k-navy { border-top-color: var(--pln-navy); }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.35px;
+    }
+    .kpi-val {
+      font-size: 1.72rem;
+      font-weight: 800;
+      margin: 4px 0 3px;
+      color: var(--text-main);
+    }
+    .kpi-card.k-kritis .kpi-val { color: var(--c-kritis); }
+    .kpi-card.k-b1 .kpi-val { color: var(--c-b1); }
+    .kpi-card.k-b2 .kpi-val { color: var(--c-b2); }
+    .kpi-card.k-normal .kpi-val { color: var(--c-normal); }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-down-good { background: #dcfce7; color: #166534; }
+    .b-up-bad { background: #fee2e2; color: #991b1b; }
+    .b-flat { background: #e2e8f0; color: #475569; }
+    .b-kritis { background: #fee2e2; color: #b91c1c; }
+    .b-b1 { background: #ffedd5; color: #c2410c; }
+    .b-b2 { background: #fef9c3; color: #a16207; }
+    .b-normal { background: #dcfce7; color: #15803d; }
+    .b-none { background: #f1f5f9; color: #64748b; }
+
+    body.theme-dark .b-flat { background: #263b54; color: #cbd5e1; }
+    body.theme-dark .b-none { background: #1e293b; color: #94a3b8; }
+
+    /* Cards & Charts */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-subtitle {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .card-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+    .card-controls label.chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .card-controls select, .card-controls input[type="text"] {
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.8rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .chart-box { position: relative; width: 100%; height: 340px; }
+    .chart-box.tall { height: 390px; }
+    .chart-box.short { height: 290px; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    thead th {
+      background: var(--pln-navy);
+      color: #ffffff;
+      padding: 9px 10px;
+      text-align: left;
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th.num, tbody td.num { text-align: right; }
+    thead th.ctr, tbody td.ctr { text-align: center; }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+    }
+    tbody tr:nth-child(even) { background: var(--bg-subtle); }
+    tbody tr:hover { background: rgba(0, 162, 185, 0.1); }
+    tbody td { padding: 8px 10px; vertical-align: middle; }
+    tfoot td {
+      background: rgba(0, 95, 158, 0.1);
+      font-weight: 800;
+      padding: 9px 10px;
+      border-top: 2px solid var(--pln-blue);
+    }
+
+    /* Pills */
+    .pill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill.active {
+      background: var(--pln-blue);
+      color: #ffffff;
+      border-color: var(--pln-blue);
+    }
+
+    /* Progress bar inside table */
+    .prog-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 110px;
+    }
+    .prog-track {
+      flex: 1;
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--pln-cyan);
+    }
+
+    /* Pagination */
+    .pager {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--pln-navy);
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border-left: 4px solid var(--pln-yellow);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3);
+      font-size: 0.84rem;
+      font-weight: 600;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: all 0.25s ease;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    footer.site-footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      padding: 14px 16px 26px;
+    }
+  </style>
+</head>
+<body class="theme-pln">
+
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <div class="pln-logo-wrap" aria-label="Logo PT PLN (Persero)">
+          <svg width="36" height="44" viewBox="0 0 64 78" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="2" width="56" height="56" rx="7" fill="#FFF200"/>
+            <path d="M9 20 Q20 13 32 20 T55 20" stroke="#00AEEF" stroke-width="4.2" fill="none"/>
+            <path d="M9 31 Q20 24 32 31 T55 31" stroke="#00AEEF" stroke-width="4.2" fill="none"/>
+            <path d="M9 42 Q20 35 32 42 T55 42" stroke="#00AEEF" stroke-width="4.2" fill="none"/>
+            <polygon points="36,5 18,33 30,33 24,54 46,25 33,25" fill="#ED1C24"/>
+            <text x="32" y="74" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="17" fill="#002B54">PLN</text>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Dashboard Monitoring Tegakan (ROW)</h1>
+          <div class="subtitle">
+            <span>PT PLN (Persero) UPT Palembang &amp; Bangka Belitung</span>
+            <span class="date-pill" id="metaDateBadge">Memuat data...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-yellow" id="btnLiveSync" title="Tarik data terbaru langsung dari Google Sheets">🔄 Sinkronisasi Live</button>
+        <button class="btn" id="btnCopyWA" title="Salin format laporan harian WA resmi">📋 Copy Resume WA</button>
+        <button class="btn" id="btnTheme" title="Ubah Tema Terang / Gelap">🌙 Dark Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global Filter Bar -->
+    <section class="filter-bar">
+      <div class="filter-group">
+        <label for="fltWilayah">Wilayah</label>
+        <select id="fltWilayah">
+          <option value="ALL">Semua Wilayah (Sumsel + Babel)</option>
+          <option value="Sumsel">Sumsel (UPT Palembang)</option>
+          <option value="Babel">Babel (Bangka &amp; Belitung)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="fltUltg">Unit Layanan (ULTG)</label>
+        <select id="fltUltg">
+          <option value="ALL">Semua ULTG (6 ULTG)</option>
+        </select>
+      </div>
+      <div class="filter-group wide">
+        <label for="fltSegmenInput">Penghantar / Segmen (Ketik untuk mencari)</label>
+        <input id="fltSegmenInput" list="segmenDatalist" placeholder="Semua Segmen — ketik nama penghantar..." autocomplete="off" />
+        <datalist id="segmenDatalist"></datalist>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn btn-outline" id="btnResetFilter">↺ Reset Filter</button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-nav" role="tablist">
+      <button class="tab-btn active" data-tab="tab-overview">📊 Ringkasan &amp; Pareto Segmen</button>
+      <button class="tab-btn" data-tab="tab-trend">📈 Tren Harian &amp; Bulanan 2026</button>
+      <button class="tab-btn" data-tab="tab-validasi">✅ Validasi ID &amp; Duplikat</button>
+      <button class="tab-btn" data-tab="tab-spans">🌲 Detail Aset Span</button>
+    </nav>
+
+    <!-- ================= TAB 1: OVERVIEW ================= -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid" id="kpiOverview"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🏆 Pareto Top 15 Penghantar / Segmen Prioritas</div>
+            <div class="card-subtitle">Diurutkan berdasarkan total batang Kritis &amp; Bahaya I (angka total ditampilkan di atas batang)</div>
+          </div>
+          <div class="card-controls">
+            <label class="chk"><input type="checkbox" id="chkParetoB2" /> Sertakan Bahaya II</label>
+          </div>
+        </div>
+        <div class="chart-box tall"><canvas id="chartPareto"></canvas></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🏢 Distribusi Tegakan per ULTG</div>
+              <div class="card-subtitle">Perbandingan jumlah batang tegakan antar ULTG</div>
+            </div>
+            <div class="card-controls">
+              <label class="chk"><input type="checkbox" id="chkUltgNormal" /> Sertakan Normal</label>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="chartUltg"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎯 Matriks Common Enemy (Posisi &amp; Risiko)</div>
+              <div class="card-subtitle">Klasifikasi posisi pohon di bawah konduktor vs di samping ROW</div>
+            </div>
+            <div class="card-controls">
+              <label class="chk"><input type="checkbox" id="chkCeVeryGood" /> Sertakan Very Good (B2+Normal)</label>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="chartCommonEnemy"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📋 Rekapitulasi Tegakan per Segmen &amp; Deviasi Harian</div>
+            <div class="card-subtitle" id="tblSegmenSub">Klik judul kolom untuk mengurutkan, atau klik "Span" untuk menelusuri detail span</div>
+          </div>
+          <div class="card-controls">
+            <input type="text" id="searchSegmenTbl" placeholder="Cari segmen / ULTG..." />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="tblSegmen">
+            <thead>
+              <tr>
+                <th data-sort="u">ULTG</th>
+                <th data-sort="s">Segmen / Penghantar</th>
+                <th class="num" data-sort="spans">Span</th>
+                <th class="num" data-sort="k">Kritis</th>
+                <th class="ctr" data-sort="dk">Δ Kritis</th>
+                <th class="num" data-sort="b1">Bahaya I</th>
+                <th class="ctr" data-sort="db1">Δ B1</th>
+                <th class="num" data-sort="b2">Bahaya II</th>
+                <th class="num" data-sort="n">Normal</th>
+                <th class="num" data-sort="anomKB1">Di Dalam (K+B1)</th>
+                <th class="ctr" data-sort="valPct">Validasi ID</th>
+                <th class="ctr">Aksi</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: TREN HARIAN 2026 ================= -->
+    <section id="tab-trend" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📈 Grafik Tren Pergerakan Tegakan Harian 2026</div>
+            <div class="card-subtitle">Sumber: Sheet TEGAKAN HARIAN (Januari – Desember 2026)</div>
+          </div>
+          <div class="card-controls">
+            <select id="trendMonth"></select>
+            <select id="trendMetric">
+              <option value="k">Pohon Kritis</option>
+              <option value="b1">Bahaya I</option>
+              <option value="kb1" selected>Kritis + Bahaya I</option>
+              <option value="b2">Bahaya II</option>
+              <option value="a">Aman / Normal</option>
+            </select>
+            <select id="trendMode">
+              <option value="total">Total Gabungan (Sesuai Filter)</option>
+              <option value="byUltg">Bandingkan per ULTG</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-box tall"><canvas id="chartDailyTrend"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🗓️ Ringkasan Akhir Bulan 2026 (Januari – Desember)</div>
+            <div class="card-subtitle">Posisi akhir bulan untuk Kritis dan Bahaya I (UPT Palembang + Babel mulai Juni 2026)</div>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="chartMonthly2026"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📑 Ringkasan Statistik Bulan Terpilih per ULTG</div>
+            <div class="card-subtitle" id="trendTableSub">Awal bulan, puncak tertinggi (Peak), akhir bulan, dan perubahan bersih</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="tblTrendSummary">
+            <thead>
+              <tr>
+                <th>ULTG</th>
+                <th class="num">Awal Bulan</th>
+                <th class="num">Tertinggi (Peak)</th>
+                <th class="num">Terendah (Min)</th>
+                <th class="num">Akhir Bulan</th>
+                <th class="ctr">Perubahan (Δ)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: VALIDASI ID & DUPLIKAT ================= -->
+    <section id="tab-validasi" class="tab-panel">
+      <div class="kpi-grid-4" id="kpiValidasi"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">✅ Persentase Validasi ID Pohon per ULTG</div>
+              <div class="card-subtitle">Rasio ID Tervalidasi terhadap Total ID Pohon (Target 100%)</div>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="chartValPct"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚠️ Backlog Belum Tervalidasi &amp; Indikasi Duplikat</div>
+              <div class="card-subtitle">Jumlah ID Pohon belum tervalidasi (Kritis+B1 vs B2+Normal) &amp; Duplikat</div>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="chartValBacklog"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🔎 Audit Validasi ID &amp; Duplikat per Segmen</div>
+            <div class="card-subtitle">Identifikasi cepat segmen dengan backlog validasi Kritis/Bahaya I atau duplikat tinggi</div>
+          </div>
+          <div class="card-controls">
+            <input type="text" id="searchValTbl" placeholder="Cari segmen / ULTG..." />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="tblValidasi">
+            <thead>
+              <tr>
+                <th>ULTG</th>
+                <th>Segmen / Penghantar</th>
+                <th class="num">Total ID</th>
+                <th class="num">Validated</th>
+                <th class="num">Non-Val (K+B1)</th>
+                <th class="num">Non-Val (B2+N)</th>
+                <th class="num">Duplikat (Total)</th>
+                <th class="ctr">% Validasi</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: DETAIL ASET SPAN ================= -->
+    <section id="tab-spans" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="spanChartTitle">📍 Profil Tegakan per Span</div>
+            <div class="card-subtitle" id="spanChartSub">Menampilkan distribusi batang Kritis &amp; Bahaya I sepanjang urutan span pada segmen terpilih</div>
+          </div>
+          <div class="card-controls">
+            <select id="spanChartSegSelect"></select>
+          </div>
+        </div>
+        <div class="chart-box short"><canvas id="chartSpanProfile"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🌲 Daftar Detail Aset Span (<span id="spanCountBadge">0</span> Span)</div>
+            <div class="card-subtitle">Sumber: Sheet REKAP ASET — klik tombol status untuk filter cepat</div>
+          </div>
+          <div class="card-controls">
+            <label class="chk"><input type="checkbox" id="chkSpanAnomOnly" /> Hanya Anomali Di Dalam</label>
+            <input type="text" id="searchSpanTbl" placeholder="Cari nomor span / segmen..." />
+            <button class="btn btn-outline btn-sm" id="btnExportSpanCsv">📥 Export CSV</button>
+          </div>
+        </div>
+
+        <div class="pill-bar" id="spanStatusPills">
+          <button class="pill active" data-st="ALL">Semua</button>
+          <button class="pill" data-st="KRITIS">🔴 Kritis</button>
+          <button class="pill" data-st="BAHAYA_I">🟠 Bahaya I</button>
+          <button class="pill" data-st="BAHAYA_II">🟡 Bahaya II</button>
+          <button class="pill" data-st="NORMAL">🟢 Normal</button>
+          <button class="pill" data-st="TIDAK ADA TEGAKAN">⚪ Tidak Ada Tegakan</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="tblSpans">
+            <thead>
+              <tr>
+                <th>ULTG</th>
+                <th>Segmen</th>
+                <th>Span New Srintami</th>
+                <th class="ctr">Status Span</th>
+                <th class="ctr">Anomali (Di Dalam)</th>
+                <th class="num">Btg Kritis</th>
+                <th class="num">Btg B1</th>
+                <th class="num">Btg B2</th>
+                <th class="num">Btg Normal</th>
+                <th class="num">Di Dalam (K/B1)</th>
+                <th class="ctr">ID (Val/Non/Dup)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="pager">
+          <span id="pagerInfo">Menampilkan 0–0 dari 0 span</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" id="btnPrevPage">◀ Sebelumnya</button>
+            <button class="btn btn-outline btn-sm" id="btnNextPage">Berikutnya ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Dashboard Monitoring Tegakan (ROW) — PT PLN (Persero) UPT Palembang &amp; Bangka Belitung ·
+    Sumber Live: <a href="https://docs.google.com/spreadsheets/d/11DpIc5mxDrydFGFUved9PfLJXLHXADM4pXwpG6ZcV_I/edit" target="_blank" rel="noopener" style="color:var(--pln-blue);font-weight:700;">MONITORING TEGAKAN PLM-V2'</a>
+  </footer>
+
+  <div id="toast"></div>
+
+  <script>
+    Chart.register(ChartDataLabels);
+
+    const STATE = {
+      data: window.TEGAKAN_DATA || null,
+      wilayah: "ALL",
+      ultg: "ALL",
+      segmen: "",
+      activeTab: "tab-overview",
+      segSort: { col: "k", dir: -1 },
+      spanStatus: "ALL",
+      spanAnomOnly: false,
+      spanSearch: "",
+      spanPage: 1,
+      spanPageSize: 50,
+      charts: {},
+    };
+
+    const KNOWN_ULTGS = [
+      "ULTG BETUNG",
+      "ULTG KERAMASAN",
+      "ULTG BORANG",
+      "ULTG BOOM BARU",
+      "ULTG BANGKA",
+      "ULTG BELITUNG",
+    ];
+
+    const ULTG_COLORS = {
+      "ULTG BETUNG": "#005f9e",
+      "ULTG KERAMASAN": "#ea580c",
+      "ULTG BORANG": "#00a2b9",
+      "ULTG BOOM BARU": "#7c3aed",
+      "ULTG BANGKA": "#16a34a",
+      "ULTG BELITUNG": "#dc2626",
+    };
+
+    const ULTG_SHORT_MAP = {
+      BOOMBARU: "ULTG BOOM BARU",
+      "BOOM BARU": "ULTG BOOM BARU",
+      BORANG: "ULTG BORANG",
+      BETUNG: "ULTG BETUNG",
+      KERAMASAN: "ULTG KERAMASAN",
+      BANGKA: "ULTG BANGKA",
+      BELITUNG: "ULTG BELITUNG",
+    };
+
+    const MONTH_ORDER = [
+      "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+      "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER",
+    ];
+
+    const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
+    const pct = (a, b) => (b > 0 ? ((a / b) * 100).toFixed(1) + "%" : "0.0%");
+
+    function showToast(msg, ms = 3200) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), ms);
+    }
+
+    function deltaBadge(d, inverseGood = true) {
+      if (!d) return `<span class="badge b-flat">↔️ 0</span>`;
+      if (d < 0) {
+        const cls = inverseGood ? "b-down-good" : "b-up-bad";
+        return `<span class="badge ${cls}">⬇️ ${fmt(d)}</span>`;
+      }
+      const cls = inverseGood ? "b-up-bad" : "b-down-good";
+      return `<span class="badge ${cls}">⬆️ +${fmt(d)}</span>`;
+    }
+
+    function statusBadge(st) {
+      const u = (st || "").toUpperCase();
+      if (u === "KRITIS") return `<span class="badge b-kritis">KRITIS</span>`;
+      if (u === "BAHAYA_I") return `<span class="badge b-b1">BAHAYA I</span>`;
+      if (u === "BAHAYA_II") return `<span class="badge b-b2">BAHAYA II</span>`;
+      if (u === "NORMAL") return `<span class="badge b-normal">NORMAL</span>`;
+      return `<span class="badge b-none">${st || "-"}</span>`;
+    }
+
+    function isDark() { return document.body.classList.contains("theme-dark"); }
+    function chartTextColor() { return isDark() ? "#cbd5e1" : "#334155"; }
+    function chartGridColor() { return isDark() ? "rgba(148,163,184,0.16)" : "rgba(15,37,55,0.08)"; }
+
+    function destroyChart(id) {
+      if (STATE.charts[id]) {
+        STATE.charts[id].destroy();
+        delete STATE.charts[id];
+      }
+    }
+
+    function getFilteredSegments() {
+      if (!STATE.data) return [];
+      return STATE.data.segments.filter((s) => {
+        if (STATE.wilayah !== "ALL" && s.w !== STATE.wilayah) return false;
+        if (STATE.ultg !== "ALL" && s.u !== STATE.ultg) return false;
+        if (STATE.segmen && s.s.toLowerCase() !== STATE.segmen.toLowerCase()) {
+          if (!s.s.toLowerCase().includes(STATE.segmen.toLowerCase())) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFilteredSpans() {
+      if (!STATE.data) return [];
+      const q = STATE.spanSearch.trim().toLowerCase();
+      return STATE.data.spans.filter((sp) => {
+        if (STATE.wilayah !== "ALL" && sp[1] !== STATE.wilayah) return false;
+        if (STATE.ultg !== "ALL" && sp[0] !== STATE.ultg) return false;
+        if (STATE.segmen && !sp[2].toLowerCase().includes(STATE.segmen.toLowerCase())) return false;
+        if (STATE.spanStatus !== "ALL" && sp[4] !== STATE.spanStatus) return false;
+        if (STATE.spanAnomOnly && (sp[10] + sp[11] === 0)) return false;
+        if (q && !(sp[3].toLowerCase().includes(q) || sp[2].toLowerCase().includes(q) || sp[0].toLowerCase().includes(q))) {
+          return false;
+        }
+        return true;
+      });
+    }
+
+    function populateFilters() {
+      const ultgSel = document.getElementById("fltUltg");
+      const currUltg = STATE.ultg;
+      const availUltgs = KNOWN_ULTGS.filter((u) => {
+        if (STATE.wilayah === "Sumsel") return u !== "ULTG BANGKA" && u !== "ULTG BELITUNG";
+        if (STATE.wilayah === "Babel") return u === "ULTG BANGKA" || u === "ULTG BELITUNG";
+        return true;
+      });
+      ultgSel.innerHTML = `<option value="ALL">Semua ULTG (${availUltgs.length} ULTG)</option>` +
+        availUltgs.map((u) => `<option value="${u}">${u}</option>`).join("");
+      if (availUltgs.includes(currUltg)) ultgSel.value = currUltg;
+      else { STATE.ultg = "ALL"; ultgSel.value = "ALL"; }
+
+      const dl = document.getElementById("segmenDatalist");
+      const segs = STATE.data.segments.filter((s) => {
+        if (STATE.wilayah !== "ALL" && s.w !== STATE.wilayah) return false;
+        if (STATE.ultg !== "ALL" && s.u !== STATE.ultg) return false;
+        return true;
+      });
+      dl.innerHTML = segs.map((s) => `<option value="${s.s}"></option>`).join("");
+
+      // Populate trendMonth
+      const tm = document.getElementById("trendMonth");
+      if (tm && tm.options.length === 0 && STATE.data.harian.length > 0) {
+        const lastIdx = STATE.data.harian.length - 1;
+        tm.innerHTML = STATE.data.harian
+          .map((m, idx) => `<option value="${idx}" ${idx === lastIdx ? "selected" : ""}>${m.month} 2026 (${m.dates.length} hari)</option>`)
+          .join("");
+      }
+
+      // Populate spanChartSegSelect
+      const scs = document.getElementById("spanChartSegSelect");
+      const prevSel = scs.value;
+      const sortedSegs = [...segs].sort((a, b) => (b.k * 100 + b.b1) - (a.k * 100 + a.b1));
+      scs.innerHTML = sortedSegs
+        .map((s) => `<option value="${s.s}">${s.s} (K:${s.k} | B1:${s.b1})</option>`)
+        .join("");
+      if (STATE.segmen && sortedSegs.some((s) => s.s === STATE.segmen)) scs.value = STATE.segmen;
+      else if (sortedSegs.some((s) => s.s === prevSel)) scs.value = prevSel;
+    }
+
+    function updateMetaBadge() {
+      const m = STATE.data.meta;
+      document.getElementById("metaDateBadge").textContent =
+        `Update: ${m.display_date || m.curr_date} (vs ${m.prev_date})`;
+    }
+
+    /* ================= RENDER TAB 1: OVERVIEW ================= */
+    function renderOverview() {
+      const segs = getFilteredSegments();
+      const tot = segs.reduce((acc, s) => {
+        acc.k += s.k; acc.b1 += s.b1; acc.b2 += s.b2; acc.n += s.n;
+        acc.dk += s.dk; acc.db1 += s.db1; acc.db2 += s.db2; acc.dn += s.dn;
+        acc.anomK += s.anom[0]; acc.anomB1 += s.anom[1];
+        acc.idTot += s.id_tot; acc.idVal += s.id_val;
+        acc.dup += (s.dup[0] + s.dup[1] + s.dup[2] + s.dup[3]);
+        if (s.k > 0) acc.segKritis += 1;
+        return acc;
+      }, { k:0, b1:0, b2:0, n:0, dk:0, db1:0, db2:0, dn:0, anomK:0, anomB1:0, idTot:0, idVal:0, dup:0, segKritis:0 });
+
+      const grandTotal = tot.k + tot.b1 + tot.b2 + tot.n;
+
+      document.getElementById("kpiOverview").innerHTML = `
+        <div class="kpi-card k-kritis">
+          <div class="kpi-label">🔴 Pohon Kritis</div>
+          <div class="kpi-val">${fmt(tot.k)}</div>
+          <div class="kpi-sub">${deltaBadge(tot.dk, true)} <span>${tot.segKritis} segmen</span></div>
+        </div>
+        <div class="kpi-card k-b1">
+          <div class="kpi-label">🟠 Bahaya I</div>
+          <div class="kpi-val">${fmt(tot.b1)}</div>
+          <div class="kpi-sub">${deltaBadge(tot.db1, true)} <span>${pct(tot.b1, grandTotal)} total</span></div>
+        </div>
+        <div class="kpi-card k-b2">
+          <div class="kpi-label">🟡 Bahaya II</div>
+          <div class="kpi-val">${fmt(tot.b2)}</div>
+          <div class="kpi-sub">${deltaBadge(tot.db2, true)} <span>${pct(tot.b2, grandTotal)} total</span></div>
+        </div>
+        <div class="kpi-card k-normal">
+          <div class="kpi-label">🟢 Normal / Aman</div>
+          <div class="kpi-val">${fmt(tot.n)}</div>
+          <div class="kpi-sub">${deltaBadge(tot.dn, false)} <span>${pct(tot.n, grandTotal)} total</span></div>
+        </div>
+        <div class="kpi-card k-cyan">
+          <div class="kpi-label">⚠️ Anomali Di Dalam ROW</div>
+          <div class="kpi-val">${fmt(tot.anomK + tot.anomB1)}</div>
+          <div class="kpi-sub"><span>Kritis: <b>${fmt(tot.anomK)}</b></span><span>B1: <b>${fmt(tot.anomB1)}</b></span></div>
+        </div>
+        <div class="kpi-card k-navy">
+          <div class="kpi-label">✅ Validasi ID Pohon</div>
+          <div class="kpi-val">${pct(tot.idVal, tot.idTot)}</div>
+          <div class="kpi-sub"><span>${fmt(tot.idVal)} / ${fmt(tot.idTot)} ID</span><span>Dup: <b>${fmt(tot.dup)}</b></span></div>
+        </div>
+      `;
+
+      // Chart 1: Pareto Top 15 Segmen
+      const incB2 = document.getElementById("chkParetoB2").checked;
+      const top15 = [...segs]
+        .sort((a, b) => (b.k + b.b1 + (incB2 ? b.b2 : 0)) - (a.k + a.b1 + (incB2 ? a.b2 : 0)))
+        .slice(0, 15);
+
+      const labelsP = top15.map((s) => s.s.replace(/^TRS\s+(150|70|275)\s*KV\s+/i, ""));
+      const datasetsP = [
+        { label: "Kritis", data: top15.map((s) => s.k), backgroundColor: "#dc2626", borderRadius: 3 },
+        { label: "Bahaya I", data: top15.map((s) => s.b1), backgroundColor: "#ea580c", borderRadius: 3 },
+      ];
+      if (incB2) {
+        datasetsP.push({ label: "Bahaya II", data: top15.map((s) => s.b2), backgroundColor: "#eab308", borderRadius: 3 });
+      }
+
+      destroyChart("pareto");
+      STATE.charts.pareto = new Chart(document.getElementById("chartPareto"), {
+        type: "bar",
+        data: { labels: labelsP, datasets: datasetsP },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24 } },
+          plugins: {
+            legend: { position: "top", labels: { color: chartTextColor(), font: { weight: "bold" } } },
+            datalabels: {
+              color: chartTextColor(),
+              font: { weight: "bold", size: 11 },
+              anchor: "end",
+              align: "top",
+              offset: 2,
+              formatter: (val, ctx) => {
+                if (ctx.datasetIndex !== ctx.chart.data.datasets.length - 1) return "";
+                const i = ctx.dataIndex;
+                const sum = ctx.chart.data.datasets.reduce((acc, ds) => acc + (ds.data[i] || 0), 0);
+                return sum > 0 ? fmt(sum) : "";
+              },
+            },
+          },
+          scales: {
+            x: { stacked: true, ticks: { color: chartTextColor(), maxRotation: 35, minRotation: 20, font: { size: 11 } }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+          },
+        },
+      });
+
+      // Chart 2: Distribusi per ULTG
+      const incNorm = document.getElementById("chkUltgNormal").checked;
+      const ultgAgg = {};
+      KNOWN_ULTGS.forEach((u) => (ultgAgg[u] = { k:0, b1:0, b2:0, n:0 }));
+      segs.forEach((s) => {
+        if (!ultgAgg[s.u]) ultgAgg[s.u] = { k:0, b1:0, b2:0, n:0 };
+        ultgAgg[s.u].k += s.k; ultgAgg[s.u].b1 += s.b1; ultgAgg[s.u].b2 += s.b2; ultgAgg[s.u].n += s.n;
+      });
+      const activeUltgs = KNOWN_ULTGS.filter((u) => {
+        if (STATE.ultg !== "ALL") return u === STATE.ultg;
+        if (STATE.wilayah === "Sumsel") return u !== "ULTG BANGKA" && u !== "ULTG BELITUNG";
+        if (STATE.wilayah === "Babel") return u === "ULTG BANGKA" || u === "ULTG BELITUNG";
+        return true;
+      });
+      const dsUltg = [
+        { label: "Kritis", data: activeUltgs.map((u) => ultgAgg[u].k), backgroundColor: "#dc2626" },
+        { label: "Bahaya I", data: activeUltgs.map((u) => ultgAgg[u].b1), backgroundColor: "#ea580c" },
+        { label: "Bahaya II", data: activeUltgs.map((u) => ultgAgg[u].b2), backgroundColor: "#eab308" },
+      ];
+      if (incNorm) {
+        dsUltg.push({ label: "Normal", data: activeUltgs.map((u) => ultgAgg[u].n), backgroundColor: "#16a34a" });
+      }
+
+      destroyChart("ultg");
+      STATE.charts.ultg = new Chart(document.getElementById("chartUltg"), {
+        type: "bar",
+        data: { labels: activeUltgs.map((u) => u.replace("ULTG ", "")), datasets: dsUltg },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { color: chartTextColor(), font: { weight: "bold" } } },
+            datalabels: {
+              display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0 && !incNorm,
+              color: chartTextColor(),
+              anchor: "end",
+              align: "top",
+              font: { size: 10, weight: "bold" },
+              formatter: (v) => fmt(v),
+            },
+          },
+          scales: {
+            x: { ticks: { color: chartTextColor(), font: { weight: "bold" } }, grid: { display: false } },
+            y: { ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+          },
+        },
+      });
+
+      // Chart 3: Common Enemy Matrix
+      const incVG = document.getElementById("chkCeVeryGood").checked;
+      const ceTotals = [0, 0, 0, 0, 0];
+      segs.forEach((s) => { for (let i = 0; i < 5; i++) ceTotals[i] += (s.ce[i] || 0); });
+      const ceLabels = [
+        "Critical (Kritis Bawah)",
+        "Poor (Kritis Samping)",
+        "Fair (Bahaya I Bawah)",
+        "Good (Bahaya I Samping)",
+        "Very Good (B2 + Normal)",
+      ];
+      const ceColors = ["#991b1b", "#dc2626", "#ea580c", "#f59e0b", "#16a34a"];
+      const sliceLen = incVG ? 5 : 4;
+
+      destroyChart("ce");
+      STATE.charts.ce = new Chart(document.getElementById("chartCommonEnemy"), {
+        type: "bar",
+        data: {
+          labels: ceLabels.slice(0, sliceLen),
+          datasets: [{
+            label: "Jumlah Batang",
+            data: ceTotals.slice(0, sliceLen),
+            backgroundColor: ceColors.slice(0, sliceLen),
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 54 } },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              anchor: "end",
+              align: "right",
+              color: chartTextColor(),
+              font: { weight: "bold", size: 11 },
+              formatter: (v) => fmt(v) + " btg",
+            },
+          },
+          scales: {
+            x: { ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+            y: { ticks: { color: chartTextColor(), font: { weight: "bold", size: 11 } }, grid: { display: false } },
+          },
+        },
+      });
+
+      renderSegmenTable(segs);
+    }
+
+    function renderSegmenTable(segs) {
+      const q = document.getElementById("searchSegmenTbl").value.trim().toLowerCase();
+      let rows = segs.map((s) => ({
+        ...s,
+        anomKB1: s.anom[0] + s.anom[1],
+        valPct: s.id_tot > 0 ? (s.id_val / s.id_tot) * 100 : 100,
+      }));
+      if (q) rows = rows.filter((r) => r.s.toLowerCase().includes(q) || r.u.toLowerCase().includes(q));
+
+      const { col, dir } = STATE.segSort;
+      rows.sort((a, b) => {
+        const va = a[col], vb = b[col];
+        if (typeof va === "string") return va.localeCompare(vb) * dir;
+        return ((va || 0) - (vb || 0)) * dir;
+      });
+
+      const tbody = document.querySelector("#tblSegmen tbody");
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td><b>${r.u.replace("ULTG ", "")}</b></td>
+          <td>${r.s}</td>
+          <td class="num">${fmt(r.spans)}</td>
+          <td class="num" style="font-weight:800;color:${r.k > 0 ? 'var(--c-kritis)' : 'inherit'}">${fmt(r.k)}</td>
+          <td class="ctr">${deltaBadge(r.dk, true)}</td>
+          <td class="num" style="font-weight:700;color:${r.b1 > 0 ? 'var(--c-b1)' : 'inherit'}">${fmt(r.b1)}</td>
+          <td class="ctr">${deltaBadge(r.db1, true)}</td>
+          <td class="num">${fmt(r.b2)}</td>
+          <td class="num">${fmt(r.n)}</td>
+          <td class="num"><b>${fmt(r.anomKB1)}</b></td>
+          <td class="ctr">${r.id_tot > 0 ? r.valPct.toFixed(1) + "%" : "-"}</td>
+          <td class="ctr"><button class="btn btn-outline btn-sm" onclick="jumpToSpan('${r.s.replace(/'/g, "\\'")}')">🔍 Span</button></td>
+        </tr>
+      `).join("");
+
+      const sum = rows.reduce((a, r) => {
+        a.spans += r.spans; a.k += r.k; a.dk += r.dk; a.b1 += r.b1; a.db1 += r.db1;
+        a.b2 += r.b2; a.n += r.n; a.anomKB1 += r.anomKB1; a.idVal += r.id_val; a.idTot += r.id_tot;
+        return a;
+      }, { spans:0, k:0, dk:0, b1:0, db1:0, b2:0, n:0, anomKB1:0, idVal:0, idTot:0 });
+
+      document.querySelector("#tblSegmen tfoot").innerHTML = `
+        <tr>
+          <td colspan="2">TOTAL (${rows.length} Segmen)</td>
+          <td class="num">${fmt(sum.spans)}</td>
+          <td class="num">${fmt(sum.k)}</td>
+          <td class="ctr">${deltaBadge(sum.dk, true)}</td>
+          <td class="num">${fmt(sum.b1)}</td>
+          <td class="ctr">${deltaBadge(sum.db1, true)}</td>
+          <td class="num">${fmt(sum.b2)}</td>
+          <td class="num">${fmt(sum.n)}</td>
+          <td class="num">${fmt(sum.anomKB1)}</td>
+          <td class="ctr">${pct(sum.idVal, sum.idTot)}</td>
+          <td></td>
+        </tr>
+      `;
+    }
+
+    window.jumpToSpan = function(segName) {
+      STATE.segmen = segName;
+      document.getElementById("fltSegmenInput").value = segName;
+      document.getElementById("spanChartSegSelect").value = segName;
+      switchTab("tab-spans");
+    };
+
+    /* ================= RENDER TAB 2: TREND 2026 ================= */
+    function getMetricValue(dayArr, metric) {
+      if (!dayArr) return 0;
+      const [a, b2, b1, k] = dayArr;
+      if (metric === "k") return k;
+      if (metric === "b1") return b1;
+      if (metric === "kb1") return k + b1;
+      if (metric === "b2") return b2;
+      return a;
+    }
+
+    function renderTrend() {
+      const harian = STATE.data.harian || [];
+      if (harian.length === 0) return;
+
+      const mIdx = Number(document.getElementById("trendMonth").value || harian.length - 1);
+      const metric = document.getElementById("trendMetric").value;
+      const mode = document.getElementById("trendMode").value;
+      const mData = harian[mIdx] || harian[harian.length - 1];
+
+      const activeUltgs = Object.keys(mData.ultgs).filter((u) => {
+        if (STATE.ultg !== "ALL") return u === STATE.ultg;
+        if (STATE.wilayah === "Sumsel") return u !== "ULTG BANGKA" && u !== "ULTG BELITUNG";
+        if (STATE.wilayah === "Babel") return u === "ULTG BANGKA" || u === "ULTG BELITUNG";
+        return true;
+      });
+
+      const datasets = [];
+      if (mode === "total") {
+        const totals = mData.dates.map((_, dIdx) =>
+          activeUltgs.reduce((acc, u) => acc + getMetricValue(mData.ultgs[u][dIdx], metric), 0)
+        );
+        const colorMap = { k: "#dc2626", b1: "#ea580c", kb1: "#005f9e", b2: "#ca8a04", a: "#16a34a" };
+        const col = colorMap[metric] || "#005f9e";
+        datasets.push({
+          label: `Total (${mData.month} 2026)`,
+          data: totals,
+          borderColor: col,
+          backgroundColor: col + "22",
+          fill: true,
+          tension: 0.25,
+          pointRadius: 4,
+          pointBackgroundColor: "#ffd100",
+          pointBorderColor: col,
+          borderWidth: 2.5,
+        });
+      } else {
+        activeUltgs.forEach((u) => {
+          const col = ULTG_COLORS[u] || "#005f9e";
+          datasets.push({
+            label: u.replace("ULTG ", ""),
+            data: mData.dates.map((_, dIdx) => getMetricValue(mData.ultgs[u][dIdx], metric)),
+            borderColor: col,
+            backgroundColor: col + "18",
+            fill: false,
+            tension: 0.25,
+            pointRadius: 3,
+            borderWidth: 2.2,
+          });
+        });
+      }
+
+      destroyChart("dailyTrend");
+      STATE.charts.dailyTrend = new Chart(document.getElementById("chartDailyTrend"), {
+        type: "line",
+        data: { labels: mData.dates, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
+          plugins: {
+            legend: { position: "top", labels: { color: chartTextColor(), font: { weight: "bold" } } },
+            datalabels: {
+              display: mode === "total" && mData.dates.length <= 31,
+              align: "top",
+              offset: 4,
+              color: chartTextColor(),
+              font: { size: 10, weight: "bold" },
+              formatter: (v) => fmt(v),
+            },
+          },
+          scales: {
+            x: { ticks: { color: chartTextColor(), maxRotation: 45 }, grid: { display: false } },
+            y: { ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+          },
+        },
+      });
+
+      // Monthly End-of-Month Summary 2026
+      const mLabels = harian.map((m) => m.month.slice(0, 3));
+      const mKritis = [], mB1 = [];
+      harian.forEach((m) => {
+        const lastDay = m.dates.length - 1;
+        let sk = 0, sb1 = 0;
+        Object.keys(m.ultgs).forEach((u) => {
+          if (STATE.ultg !== "ALL" && u !== STATE.ultg) return;
+          if (STATE.wilayah === "Sumsel" && (u === "ULTG BANGKA" || u === "ULTG BELITUNG")) return;
+          if (STATE.wilayah === "Babel" && u !== "ULTG BANGKA" && u !== "ULTG BELITUNG") return;
+          const arr = m.ultgs[u][lastDay];
+          if (arr) { sb1 += arr[2]; sk += arr[3]; }
+        });
+        mKritis.push(sk);
+        mB1.push(sb1);
+      });
+
+      destroyChart("monthly2026");
+      STATE.charts.monthly2026 = new Chart(document.getElementById("chartMonthly2026"), {
+        type: "bar",
+        data: {
+          labels: mLabels,
+          datasets: [
+            { label: "Bahaya I (Akhir Bulan)", data: mB1, backgroundColor: "#ea580c", yAxisID: "y", borderRadius: 4 },
+            { label: "Kritis (Akhir Bulan)", data: mKritis, type: "line", borderColor: "#dc2626", backgroundColor: "#dc2626", pointBackgroundColor: "#ffd100", pointRadius: 5, borderWidth: 3, yAxisID: "y1" },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { color: chartTextColor(), font: { weight: "bold" } } },
+            datalabels: {
+              color: chartTextColor(),
+              font: { size: 10, weight: "bold" },
+              anchor: "end",
+              align: "top",
+              formatter: (v) => (v > 0 ? fmt(v) : ""),
+            },
+          },
+          scales: {
+            x: { ticks: { color: chartTextColor(), font: { weight: "bold" } }, grid: { display: false } },
+            y: { position: "left", title: { display: true, text: "Bahaya I (Batang)", color: chartTextColor() }, ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+            y1: { position: "right", title: { display: true, text: "Kritis (Batang)", color: "#dc2626" }, ticks: { color: "#dc2626" }, grid: { display: false } },
+          },
+        },
+      });
+
+      // Summary Table for Selected Month
+      const tbody = document.querySelector("#tblTrendSummary tbody");
+      tbody.innerHTML = activeUltgs.map((u) => {
+        const vals = mData.dates.map((_, idx) => getMetricValue(mData.ultgs[u][idx], metric));
+        const first = vals[0] || 0;
+        const last = vals[vals.length - 1] || 0;
+        const maxV = Math.max(...vals);
+        const minV = Math.min(...vals);
+        const diff = last - first;
+        return `
+          <tr>
+            <td><b>${u}</b></td>
+            <td class="num">${fmt(first)}</td>
+            <td class="num">${fmt(maxV)}</td>
+            <td class="num">${fmt(minV)}</td>
+            <td class="num"><b>${fmt(last)}</b></td>
+            <td class="ctr">${deltaBadge(diff, metric !== "a")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    /* ================= RENDER TAB 3: VALIDASI ID ================= */
+    function renderValidasi() {
+      const segs = getFilteredSegments();
+      const tot = segs.reduce((a, s) => {
+        a.idTot += s.id_tot;
+        a.idVal += s.id_val;
+        a.idNonVal += s.id_nonval;
+        a.nvKB1 += (s.nv[0] + s.nv[1]);
+        a.nvB2N += (s.nv[2] + s.nv[3]);
+        a.dup += (s.dup[0] + s.dup[1] + s.dup[2] + s.dup[3]);
+        return a;
+      }, { idTot:0, idVal:0, idNonVal:0, nvKB1:0, nvB2N:0, dup:0 });
+
+      document.getElementById("kpiValidasi").innerHTML = `
+        <div class="kpi-card k-navy">
+          <div class="kpi-label">🌲 Total ID Pohon</div>
+          <div class="kpi-val">${fmt(tot.idTot)}</div>
+          <div class="kpi-sub"><span>Seluruh kategori tegakan</span></div>
+        </div>
+        <div class="kpi-card k-normal">
+          <div class="kpi-label">✅ ID Tervalidasi</div>
+          <div class="kpi-val">${fmt(tot.idVal)}</div>
+          <div class="kpi-sub"><span>Capaian: <b>${pct(tot.idVal, tot.idTot)}</b></span></div>
+        </div>
+        <div class="kpi-card k-b1">
+          <div class="kpi-label">⏳ Belum Tervalidasi</div>
+          <div class="kpi-val">${fmt(tot.idNonVal)}</div>
+          <div class="kpi-sub"><span>Prioritas K+B1: <b>${fmt(tot.nvKB1)}</b> ID</span></div>
+        </div>
+        <div class="kpi-card k-kritis">
+          <div class="kpi-label">♻️ Terindikasi Duplikat</div>
+          <div class="kpi-val">${fmt(tot.dup)}</div>
+          <div class="kpi-sub"><span>Perlu pembersihan data NS</span></div>
+        </div>
+      `;
+
+      const ultgMap = {};
+      KNOWN_ULTGS.forEach((u) => (ultgMap[u] = { idTot:0, idVal:0, nvKB1:0, nvB2N:0, dup:0 }));
+      segs.forEach((s) => {
+        const m = ultgMap[s.u];
+        if (!m) return;
+        m.idTot += s.id_tot;
+        m.idVal += s.id_val;
+        m.nvKB1 += (s.nv[0] + s.nv[1]);
+        m.nvB2N += (s.nv[2] + s.nv[3]);
+        m.dup += (s.dup[0] + s.dup[1] + s.dup[2] + s.dup[3]);
+      });
+
+      const activeUltgs = KNOWN_ULTGS.filter((u) => ultgMap[u].idTot > 0);
+      const pctVals = activeUltgs.map((u) => Number(((ultgMap[u].idVal / ultgMap[u].idTot) * 100).toFixed(1)));
+
+      destroyChart("valPct");
+      STATE.charts.valPct = new Chart(document.getElementById("chartValPct"), {
+        type: "bar",
+        data: {
+          labels: activeUltgs.map((u) => u.replace("ULTG ", "")),
+          datasets: [{
+            label: "% Validasi ID",
+            data: pctVals,
+            backgroundColor: pctVals.map((v) => (v >= 80 ? "#16a34a" : v >= 50 ? "#00a2b9" : "#ea580c")),
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 44 } },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              anchor: "end",
+              align: "right",
+              color: chartTextColor(),
+              font: { weight: "bold", size: 11 },
+              formatter: (v) => v + "%",
+            },
+          },
+          scales: {
+            x: { max: 100, ticks: { color: chartTextColor(), callback: (v) => v + "%" }, grid: { color: chartGridColor() } },
+            y: { ticks: { color: chartTextColor(), font: { weight: "bold" } }, grid: { display: false } },
+          },
+        },
+      });
+
+      destroyChart("valBacklog");
+      STATE.charts.valBacklog = new Chart(document.getElementById("chartValBacklog"), {
+        type: "bar",
+        data: {
+          labels: activeUltgs.map((u) => u.replace("ULTG ", "")),
+          datasets: [
+            { label: "Non-Val (Kritis + B1)", data: activeUltgs.map((u) => ultgMap[u].nvKB1), backgroundColor: "#ea580c" },
+            { label: "Non-Val (B2 + Normal)", data: activeUltgs.map((u) => ultgMap[u].nvB2N), backgroundColor: "#005f9e" },
+            { label: "Indikasi Duplikat", data: activeUltgs.map((u) => ultgMap[u].dup), backgroundColor: "#dc2626" },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { color: chartTextColor(), font: { weight: "bold" } } },
+            datalabels: { display: false },
+          },
+          scales: {
+            x: { ticks: { color: chartTextColor(), font: { weight: "bold" } }, grid: { display: false } },
+            y: { ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+          },
+        },
+      });
+
+      const q = document.getElementById("searchValTbl").value.trim().toLowerCase();
+      const rows = segs
+        .filter((s) => !q || s.s.toLowerCase().includes(q) || s.u.toLowerCase().includes(q))
+        .sort((a, b) => (b.nv[0] + b.nv[1]) - (a.nv[0] + a.nv[1]));
+
+      document.querySelector("#tblValidasi tbody").innerHTML = rows.map((s) => {
+        const vp = s.id_tot > 0 ? (s.id_val / s.id_tot) * 100 : 100;
+        const dupTot = s.dup[0] + s.dup[1] + s.dup[2] + s.dup[3];
+        const barCol = vp >= 80 ? "#16a34a" : vp >= 50 ? "#00a2b9" : "#ea580c";
+        return `
+          <tr>
+            <td><b>${s.u.replace("ULTG ", "")}</b></td>
+            <td>${s.s}</td>
+            <td class="num">${fmt(s.id_tot)}</td>
+            <td class="num">${fmt(s.id_val)}</td>
+            <td class="num" style="font-weight:700;color:${(s.nv[0]+s.nv[1])>0?'var(--c-b1)':'inherit'}">${fmt(s.nv[0] + s.nv[1])}</td>
+            <td class="num">${fmt(s.nv[2] + s.nv[3])}</td>
+            <td class="num" style="font-weight:700;color:${dupTot>0?'var(--c-kritis)':'inherit'}">${fmt(dupTot)}</td>
+            <td>
+              <div class="prog-wrap">
+                <div class="prog-track"><div class="prog-fill" style="width:${vp.toFixed(1)}%;background:${barCol}"></div></div>
+                <span style="font-weight:700;min-width:44px;text-align:right;">${vp.toFixed(1)}%</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    /* ================= RENDER TAB 4: DETAIL SPANS ================= */
+    function renderSpans() {
+      const selSeg = document.getElementById("spanChartSegSelect").value;
+      const segSpans = STATE.data.spans.filter((sp) => sp[2] === selSeg);
+
+      // Profile Chart for selected segment (filter to spans with K+B1 > 0 if > 80 spans, or show all)
+      let chartSpans = segSpans;
+      let subNote = `Menampilkan seluruh ${segSpans.length} span pada ${selSeg}`;
+      if (segSpans.length > 90) {
+        const hot = segSpans.filter((sp) => sp[6] + sp[7] > 0);
+        if (hot.length > 0) {
+          chartSpans = hot;
+          subNote = `Menampilkan ${hot.length} span yang memiliki Kritis/Bahaya I (dari total ${segSpans.length} span pada ${selSeg})`;
+        }
+      }
+      document.getElementById("spanChartTitle").textContent = `📍 Profil Tegakan per Span — ${selSeg || "-"}`;
+      document.getElementById("spanChartSub").textContent = subNote;
+
+      const spLabels = chartSpans.map((sp) => {
+        const m = sp[3].match(/#\d+.*$/);
+        return m ? m[0] : sp[3].slice(-12);
+      });
+
+      destroyChart("spanProfile");
+      STATE.charts.spanProfile = new Chart(document.getElementById("chartSpanProfile"), {
+        type: "bar",
+        data: {
+          labels: spLabels,
+          datasets: [
+            { label: "Kritis", data: chartSpans.map((sp) => sp[6]), backgroundColor: "#dc2626" },
+            { label: "Bahaya I", data: chartSpans.map((sp) => sp[7]), backgroundColor: "#ea580c" },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { color: chartTextColor(), font: { weight: "bold" } } },
+            datalabels: { display: false },
+          },
+          scales: {
+            x: { stacked: true, ticks: { color: chartTextColor(), maxRotation: 60, font: { size: 10 } }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+          },
+        },
+      });
+
+      // Filtered Span Table + Pagination
+      const filtered = getFilteredSpans().sort((a, b) => (b[6] * 1000 + b[7]) - (a[6] * 1000 + a[7]));
+      document.getElementById("spanCountBadge").textContent = fmt(filtered.length);
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / STATE.spanPageSize));
+      if (STATE.spanPage > totalPages) STATE.spanPage = totalPages;
+      const start = (STATE.spanPage - 1) * STATE.spanPageSize;
+      const pageRows = filtered.slice(start, start + STATE.spanPageSize);
+
+      document.querySelector("#tblSpans tbody").innerHTML = pageRows.map((sp) => `
+        <tr>
+          <td><b>${sp[0].replace("ULTG ", "")}</b></td>
+          <td>${sp[2]}</td>
+          <td><b>${sp[3]}</b></td>
+          <td class="ctr">${statusBadge(sp[4])}</td>
+          <td class="ctr">${statusBadge(sp[5])}</td>
+          <td class="num" style="font-weight:800;color:${sp[6]>0?'var(--c-kritis)':'inherit'}">${fmt(sp[6])}</td>
+          <td class="num" style="font-weight:700;color:${sp[7]>0?'var(--c-b1)':'inherit'}">${fmt(sp[7])}</td>
+          <td class="num">${fmt(sp[8])}</td>
+          <td class="num">${fmt(sp[9])}</td>
+          <td class="num">${sp[10]}/${sp[11]}</td>
+          <td class="ctr">${sp[18]} / ${sp[19]} / ${sp[20]}</td>
+        </tr>
+      `).join("");
+
+      const endIdx = Math.min(start + STATE.spanPageSize, filtered.length);
+      document.getElementById("pagerInfo").textContent =
+        filtered.length > 0
+          ? `Menampilkan ${fmt(start + 1)}–${fmt(endIdx)} dari ${fmt(filtered.length)} span (Halaman ${STATE.spanPage}/${totalPages})`
+          : "Tidak ada span yang cocok dengan filter";
+      document.getElementById("btnPrevPage").disabled = STATE.spanPage <= 1;
+      document.getElementById("btnNextPage").disabled = STATE.spanPage >= totalPages;
+    }
+
+    function renderActiveTab() {
+      if (!STATE.data) return;
+      if (STATE.activeTab === "tab-overview") renderOverview();
+      else if (STATE.activeTab === "tab-trend") renderTrend();
+      else if (STATE.activeTab === "tab-validasi") renderValidasi();
+      else if (STATE.activeTab === "tab-spans") renderSpans();
+    }
+
+    function switchTab(tabId) {
+      STATE.activeTab = tabId;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+      renderActiveTab();
+    }
+
+    /* ================= COPY WA REPORT ================= */
+    function buildWaReport() {
+      const m = STATE.data.meta;
+      const segs = getFilteredSegments();
+      const ultgMap = {};
+      segs.forEach((s) => {
+        const u = ultgMap[s.u] || (ultgMap[s.u] = { k:0, b1:0, b2:0, n:0, dk:0, db1:0, db2:0, dn:0 });
+        u.k += s.k; u.b1 += s.b1; u.b2 += s.b2; u.n += s.n;
+        u.dk += s.dk; u.db1 += s.db1; u.db2 += s.db2; u.dn += s.dn;
+      });
+      const tot = Object.values(ultgMap).reduce((a, x) => {
+        a.k += x.k; a.b1 += x.b1; a.b2 += x.b2; a.n += x.n;
+        a.dk += x.dk; a.db1 += x.db1; a.db2 += x.db2; a.dn += x.dn;
+        return a;
+      }, { k:0, b1:0, b2:0, n:0, dk:0, db1:0, db2:0, dn:0 });
+
+      const fmtD = (d) => (d === 0 ? "↔️ 0 Btg" : d < 0 ? `⬇️ ${d} Btg` : `⬆️ +${d} Btg`);
+      let txt = `*REKAPITULASI MONITORING TEGAKAN (ROW)*\n`;
+      txt += `*PT PLN (Persero) UPT Palembang & Babel*\n`;
+      txt += `Tanggal : *${m.display_date || m.curr_date}* (vs ${m.prev_date})\n\n`;
+      txt += `*TOTAL GABUNGAN*\n`;
+      txt += `🔴 Kritis = *${fmt(tot.k)}* (${fmtD(tot.dk)})\n`;
+      txt += `🟠 Bahaya_I = *${fmt(tot.b1)}* (${fmtD(tot.db1)})\n`;
+      txt += `🟡 Bahaya_II = *${fmt(tot.b2)}* (${fmtD(tot.db2)})\n`;
+      txt += `🟢 Normal = *${fmt(tot.n)}* (${fmtD(tot.dn)})\n`;
+
+      KNOWN_ULTGS.forEach((uName) => {
+        const x = ultgMap[uName];
+        if (!x) return;
+        txt += `\n*${uName}*\n`;
+        txt += `🔴 Kritis = ${fmt(x.k)} (${fmtD(x.dk)})\n`;
+        txt += `🟠 Bahaya_I = ${fmt(x.b1)} (${fmtD(x.db1)})\n`;
+        txt += `🟡 Bahaya_II = ${fmt(x.b2)} (${fmtD(x.db2)})\n`;
+        txt += `🟢 Normal = ${fmt(x.n)} (${fmtD(x.dn)})\n`;
+      });
+      return txt;
+    }
+
+    /* ================= LIVE GOOGLE SHEETS CSV SYNC ================= */
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(cell); cell = ""; }
+          else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
+          else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ""; }
+          else cell += ch;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+
+    function toInt(v) {
+      if (v === undefined || v === null) return 0;
+      const s = String(v).trim().replace(/,/g, "").replace(/\s+/g, "");
+      if (!s || s === "-") return 0;
+      const n = Number(s);
+      return Number.isFinite(n) ? Math.round(n) : 0;
+    }
+
+    async function liveSyncFromGoogleSheets() {
+      const btn = document.getElementById("btnLiveSync");
+      btn.disabled = true;
+      btn.textContent = "⏳ Menarik Live...";
+      showToast("Menarik data terbaru langsung dari Google Sheets...");
+      try {
+        const id = STATE.data.meta.spreadsheet_id;
+        const gids = STATE.data.meta.gids;
+        const base = `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=`;
+
+        const [lapTxt, lap2Txt, asetTxt, harTxt] = await Promise.all([
+          fetch(base + gids.laporan).then((r) => r.text()),
+          fetch(base + gids.laporan2).then((r) => r.text()),
+          fetch(base + gids.rekap_aset).then((r) => r.text()),
+          fetch(base + gids.tegakan_harian).then((r) => r.text()),
+        ]);
+
+        const lapRows = parseCSV(lapTxt);
+        const lap2Rows = parseCSV(lap2Txt);
+        const asetRows = parseCSV(asetTxt);
+        const harRows = parseCSV(harTxt);
+
+        // Parse LAPORAN 2
+        const valMap = {};
+        for (let i = 2; i < lap2Rows.length; i++) {
+          const r = lap2Rows[i];
+          if (r.length < 10) continue;
+          const u = r[0].trim(), s = r[1].trim();
+          if (KNOWN_ULTGS.includes(u) && s) {
+            valMap[u + "||" + s] = {
+              nv: [toInt(r[2]), toInt(r[3]), toInt(r[4]), toInt(r[5])],
+              dup: [toInt(r[6]), toInt(r[7]), toInt(r[8]), toInt(r[9])],
+            };
+          }
+        }
+
+        // Parse REKAP ASET
+        const spans = [];
+        const asetAgg = {};
+        for (let i = 2; i < asetRows.length; i++) {
+          const r = asetRows[i];
+          if (r.length < 23) continue;
+          const u = r[1].trim(), s = r[2].trim(), sp = r[3].trim();
+          if (!sp || !KNOWN_ULTGS.includes(u)) continue;
+          const w = (u === "ULTG BANGKA" || u === "ULTG BELITUNG") ? "Babel" : "Sumsel";
+          const valTot = toInt(r[23]) + toInt(r[24]) + toInt(r[25]) + toInt(r[26]);
+          const nonValTot = toInt(r[27]) + toInt(r[28]) + toInt(r[29]) + toInt(r[30]);
+          const dupTot = toInt(r[31]) + toInt(r[32]) + toInt(r[33]) + toInt(r[34]);
+          spans.push([
+            u, w, s, sp, (r[14] || "").trim(), (r[9] || "").trim(),
+            toInt(r[19]), toInt(r[20]), toInt(r[21]), toInt(r[22]),
+            toInt(r[10]), toInt(r[11]), toInt(r[12]), toInt(r[13]),
+            toInt(r[15]), toInt(r[16]), toInt(r[17]), toInt(r[18]),
+            valTot, nonValTot, dupTot,
+          ]);
+          const key = u + "||" + s;
+          const a = asetAgg[key] || (asetAgg[key] = { spans:0, id_tot:0, val:0, nonval:0, anom:[0,0,0,0] });
+          a.spans += 1;
+          a.anom[0] += toInt(r[10]); a.anom[1] += toInt(r[11]); a.anom[2] += toInt(r[12]); a.anom[3] += toInt(r[13]);
+          a.id_tot += toInt(r[15]) + toInt(r[16]) + toInt(r[17]) + toInt(r[18]);
+          a.val += valTot; a.nonval += nonValTot;
+        }
+
+        // Parse LAPORAN
+        const segments = [];
+        for (let i = 2; i < lapRows.length; i++) {
+          const r = lapRows[i];
+          if (r.length < 14) continue;
+          const u = r[0].trim(), s = r[1].trim();
+          if (!KNOWN_ULTGS.includes(u) || !s) continue;
+          const w = (u === "ULTG BANGKA" || u === "ULTG BELITUNG") ? "Babel" : "Sumsel";
+          const key = u + "||" + s;
+          const v = valMap[key] || { nv:[0,0,0,0], dup:[0,0,0,0] };
+          const a = asetAgg[key] || { spans:0, id_tot:0, val:0, nonval:0, anom:[0,0,0,0] };
+          segments.push({
+            u, w, s,
+            pk: toInt(r[2]), pb1: toInt(r[3]), pb2: toInt(r[4]), pn: toInt(r[5]),
+            k: toInt(r[6]), b1: toInt(r[7]), b2: toInt(r[8]), n: toInt(r[9]),
+            dk: toInt(r[10]), db1: toInt(r[11]), db2: toInt(r[12]), dn: toInt(r[13]),
+            ce: [toInt(r[27]), toInt(r[28]), toInt(r[29]), toInt(r[30]), toInt(r[31])],
+            nv: v.nv, dup: v.dup, spans: a.spans, id_tot: a.id_tot, id_val: a.val, id_nonval: a.nonval, anom: a.anom,
+          });
+        }
+
+        // Parse TEGAKAN HARIAN
+        const harian = [];
+        let hi = 0;
+        while (hi < harRows.length) {
+          const c1 = (harRows[hi][1] || "").trim().toUpperCase();
+          const mFound = MONTH_ORDER.find((m) => c1.startsWith(m));
+          if (mFound && hi + 3 < harRows.length) {
+            const dRow = harRows[hi + 1];
+            const dates = [], cols = [];
+            for (let c = 3; c < dRow.length; c += 4) {
+              const ds = (dRow[c] || "").trim();
+              if (ds) { dates.push(ds); cols.push(c); }
+            }
+            const ultgs = {};
+            let hj = hi + 4;
+            while (hj < harRows.length) {
+              const ur = (harRows[hj][1] || "").trim().toUpperCase();
+              if (!ur) break;
+              if (ur === "TOTAL") { hj++; break; }
+              const un = ULTG_SHORT_MAP[ur];
+              if (un) {
+                ultgs[un] = cols.map((c) => [
+                  toInt(harRows[hj][c]), toInt(harRows[hj][c + 1]),
+                  toInt(harRows[hj][c + 2]), toInt(harRows[hj][c + 3]),
+                ]);
+              }
+              hj++;
+            }
+            let lastNZ = -1;
+            for (let di = 0; di < dates.length; di++) {
+              if (Object.values(ultgs).some((arr) => arr[di] && (arr[di][0] + arr[di][1] + arr[di][2] + arr[di][3] > 0))) {
+                lastNZ = di;
+              }
+            }
+            if (lastNZ >= 0) {
+              const trimmedDates = dates.slice(0, lastNZ + 1);
+              Object.keys(ultgs).forEach((uk) => (ultgs[uk] = ultgs[uk].slice(0, lastNZ + 1)));
+              harian.push({ month: mFound[0] + mFound.slice(1).toLowerCase(), label: c1, dates: trimmedDates, ultgs });
+            }
+            hi = hj;
+            continue;
+          }
+          hi++;
+        }
+
+        if (segments.length > 0) {
+          STATE.data.segments = segments;
+          STATE.data.spans = spans;
+          if (harian.length > 0) STATE.data.harian = harian;
+          STATE.data.meta.prev_date = (lapRows[0][2] || "").trim();
+          STATE.data.meta.curr_date = (lapRows[0][6] || "").trim();
+          STATE.data.meta.display_date = (lapRows[0][43] || STATE.data.meta.curr_date).trim();
+          document.getElementById("trendMonth").innerHTML = "";
+          updateMetaBadge();
+          populateFilters();
+          renderActiveTab();
+          showToast(`✅ Sinkronisasi Live berhasil! (${segments.length} segmen, ${fmt(spans.length)} span)`);
+        } else {
+          throw new Error("Format CSV tidak sesuai.");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("⚠️ Gagal tarik Live (menggunakan snapshot lokal): " + err.message, 4500);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔄 Sinkronisasi Live";
+      }
+    }
+
+    function exportSpansCSV() {
+      const rows = getFilteredSpans();
+      const header = ["ULTG", "Wilayah", "Segmen", "Span", "Status Span", "Status Anomali", "Btg Kritis", "Btg B1", "Btg B2", "Btg Normal", "Anom Kritis", "Anom B1", "ID Val", "ID NonVal", "ID Dup"];
+      const lines = [header.join(",")].concat(
+        rows.map((sp) => [
+          sp[0], sp[1], `"${sp[2]}"`, `"${sp[3]}"`, sp[4], sp[5],
+          sp[6], sp[7], sp[8], sp[9], sp[10], sp[11], sp[18], sp[19], sp[20],
+        ].join(","))
+      );
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Detail_Span_Tegakan_${(STATE.data.meta.curr_date || "export").replace(/\//g, "-")}.csv`;
+      a.click();
+      showToast(`📥 Mengekspor ${fmt(rows.length)} baris span ke CSV`);
+    }
+
+    /* ================= EVENT BINDINGS ================= */
+    function init() {
+      if (!STATE.data) {
+        document.getElementById("metaDateBadge").textContent = "Data tidak ditemukan!";
+        return;
+      }
+      updateMetaBadge();
+      populateFilters();
+      renderOverview();
+
+      document.querySelectorAll(".tab-btn").forEach((btn) =>
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab))
+      );
+
+      document.getElementById("fltWilayah").addEventListener("change", (e) => {
+        STATE.wilayah = e.target.value;
+        STATE.segmen = "";
+        document.getElementById("fltSegmenInput").value = "";
+        STATE.spanPage = 1;
+        populateFilters();
+        renderActiveTab();
+      });
+
+      document.getElementById("fltUltg").addEventListener("change", (e) => {
+        STATE.ultg = e.target.value;
+        STATE.segmen = "";
+        document.getElementById("fltSegmenInput").value = "";
+        STATE.spanPage = 1;
+        populateFilters();
+        renderActiveTab();
+      });
+
+      document.getElementById("fltSegmenInput").addEventListener("input", (e) => {
+        STATE.segmen = e.target.value.trim();
+        STATE.spanPage = 1;
+        renderActiveTab();
+      });
+
+      document.getElementById("btnResetFilter").addEventListener("click", () => {
+        STATE.wilayah = "ALL";
+        STATE.ultg = "ALL";
+        STATE.segmen = "";
+        STATE.spanStatus = "ALL";
+        STATE.spanAnomOnly = false;
+        STATE.spanSearch = "";
+        STATE.spanPage = 1;
+        document.getElementById("fltWilayah").value = "ALL";
+        document.getElementById("fltSegmenInput").value = "";
+        document.getElementById("searchSegmenTbl").value = "";
+        document.getElementById("searchValTbl").value = "";
+        document.getElementById("searchSpanTbl").value = "";
+        document.getElementById("chkSpanAnomOnly").checked = false;
+        document.querySelectorAll("#spanStatusPills .pill").forEach((p) => p.classList.toggle("active", p.dataset.st === "ALL"));
+        populateFilters();
+        renderActiveTab();
+      });
+
+      document.getElementById("chkParetoB2").addEventListener("change", renderOverview);
+      document.getElementById("chkUltgNormal").addEventListener("change", renderOverview);
+      document.getElementById("chkCeVeryGood").addEventListener("change", renderOverview);
+      document.getElementById("searchSegmenTbl").addEventListener("input", () => renderSegmenTable(getFilteredSegments()));
+
+      document.querySelectorAll("#tblSegmen thead th[data-sort]").forEach((th) => {
+        th.addEventListener("click", () => {
+          const col = th.dataset.sort;
+          if (STATE.segSort.col === col) STATE.segSort.dir *= -1;
+          else { STATE.segSort.col = col; STATE.segSort.dir = -1; }
+          renderSegmenTable(getFilteredSegments());
+        });
+      });
+
+      document.getElementById("trendMonth").addEventListener("change", renderTrend);
+      document.getElementById("trendMetric").addEventListener("change", renderTrend);
+      document.getElementById("trendMode").addEventListener("change", renderTrend);
+
+      document.getElementById("searchValTbl").addEventListener("input", renderValidasi);
+
+      document.getElementById("spanChartSegSelect").addEventListener("change", renderSpans);
+      document.getElementById("chkSpanAnomOnly").addEventListener("change", (e) => {
+        STATE.spanAnomOnly = e.target.checked;
+        STATE.spanPage = 1;
+        renderSpans();
+      });
+      document.getElementById("searchSpanTbl").addEventListener("input", (e) => {
+        STATE.spanSearch = e.target.value;
+        STATE.spanPage = 1;
+        renderSpans();
+      });
+      document.querySelectorAll("#spanStatusPills .pill").forEach((p) => {
+        p.addEventListener("click", () => {
+          STATE.spanStatus = p.dataset.st;
+          STATE.spanPage = 1;
+          document.querySelectorAll("#spanStatusPills .pill").forEach((x) => x.classList.toggle("active", x === p));
+          renderSpans();
+        });
+      });
+      document.getElementById("btnPrevPage").addEventListener("click", () => { if (STATE.spanPage > 1) { STATE.spanPage--; renderSpans(); } });
+      document.getElementById("btnNextPage").addEventListener("click", () => { STATE.spanPage++; renderSpans(); });
+      document.getElementById("btnExportSpanCsv").addEventListener("click", exportSpansCSV);
+
+      document.getElementById("btnCopyWA").addEventListener("click", async () => {
+        const txt = buildWaReport();
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast("📋 Resume WA berhasil disalin ke clipboard!");
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+          showToast("📋 Resume WA berhasil disalin!");
+        }
+      });
+
+      document.getElementById("btnLiveSync").addEventListener("click", liveSyncFromGoogleSheets);
+
+      document.getElementById("btnTheme").addEventListener("click", () => {
+        document.body.classList.toggle("theme-dark");
+        document.getElementById("btnTheme").textContent = isDark() ? "☀️ Tema PLN Cerah" : "🌙 Dark Mode";
+        renderActiveTab();
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
