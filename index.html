@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23FFF200'/%3E%3Cpath d='M8 22 Q20 15 32 22 T56 22' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpath d='M8 33 Q20 26 32 33 T56 33' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpath d='M8 44 Q20 37 32 44 T56 44' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpolygon points='36,6 18,35 31,35 24,58 46,27 33,27' fill='%23ED1C24'/%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-  <script src="./data/tegakan_data.js?v=20261214-1"></script>
+  <script src="./data/tegakan_data.js?v=20261217-1"></script>
   <style>
     :root {
       --bg-page: #f0f5fa;
@@ -242,6 +242,12 @@
       gap: 12px;
       margin-bottom: 16px;
     }
+    .kpi-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
     .kpi-grid-4 {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -249,9 +255,9 @@
       margin-bottom: 16px;
     }
 
-    @media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 1280px) { .kpi-grid, .kpi-grid-5 { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 760px) {
-      .kpi-grid, .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid, .kpi-grid-5, .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
     }
 
     .kpi-card {
@@ -579,6 +585,7 @@
     <!-- Navigation Tabs -->
     <nav class="tabs-nav" role="tablist">
       <button class="tab-btn active" data-tab="tab-overview">📊 Ringkasan &amp; Pareto Segmen</button>
+      <button class="tab-btn" data-tab="tab-ce">🎯 Common Enemy (Critical &amp; Poor)</button>
       <button class="tab-btn" data-tab="tab-trend">📈 Tren Harian &amp; Bulanan 2026</button>
       <button class="tab-btn" data-tab="tab-validasi">✅ Validasi ID &amp; Duplikat</button>
       <button class="tab-btn" data-tab="tab-spans">🌲 Detail Aset Span</button>
@@ -664,7 +671,82 @@
       </div>
     </section>
 
-    <!-- ================= TAB 2: TREN HARIAN 2026 ================= -->
+    <!-- ================= TAB 2: COMMON ENEMY (CRITICAL & POOR) ================= -->
+    <section id="tab-ce" class="tab-panel">
+      <div class="kpi-grid-5" id="kpiCommonEnemy"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🧭 Filter Posisi Pohon (Di Bawah vs Di Samping Konduktor)</div>
+            <div class="card-subtitle">Di Bawah = Critical (Kritis Bawah) + Fair (B1 Bawah) · Di Samping = Poor (Kritis Samping) + Good (B1 Samping)</div>
+          </div>
+          <div class="card-controls">
+            <label class="chk"><input type="checkbox" id="chkCeCritPoorOnly" /> Hanya Critical &amp; Poor (&gt; 0)</label>
+            <input type="text" id="searchCeTbl" placeholder="Cari segmen / ULTG..." />
+            <button class="btn btn-outline btn-sm" id="btnExportCeCsv">📥 Export CSV</button>
+          </div>
+        </div>
+        <div class="pill-bar" id="cePosPills" style="margin-bottom:0;">
+          <button class="pill active" data-pos="ALL">🌐 Semua Posisi</button>
+          <button class="pill" data-pos="BAWAH">⬇️ Di Bawah (Critical + Fair)</button>
+          <button class="pill" data-pos="SAMPING">↔️ Di Samping (Poor + Good)</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="ceTopChartTitle">🏆 Top 15 Segmen — Common Enemy</div>
+              <div class="card-subtitle" id="ceTopChartSub">Otomatis menyesuaikan filter posisi Di Bawah / Di Samping</div>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="chartCeTopSegmen"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="ceUltgChartTitle">🏢 Distribusi Common Enemy per ULTG</div>
+              <div class="card-subtitle">Perbandingan Critical, Poor, Fair &amp; Good antar ULTG</div>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="chartCeByUltg"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📋 Tabel Khusus Common Enemy (Critical, Poor, Fair, Good &amp; Very Good)</div>
+            <div class="card-subtitle">Klik judul kolom untuk mengurutkan · Klik "Span" untuk menelusuri detail span sesuai posisi terpilih</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="tblCommonEnemy">
+            <thead>
+              <tr>
+                <th data-cesort="u">ULTG</th>
+                <th data-cesort="s">Segmen / Penghantar</th>
+                <th class="num" data-cesort="c">Critical<br/><small style="font-weight:500;opacity:.85">(Kritis Bawah)</small></th>
+                <th class="num" data-cesort="p">Poor<br/><small style="font-weight:500;opacity:.85">(Kritis Samping)</small></th>
+                <th class="num" data-cesort="f">Fair<br/><small style="font-weight:500;opacity:.85">(B1 Bawah)</small></th>
+                <th class="num" data-cesort="g">Good<br/><small style="font-weight:500;opacity:.85">(B1 Samping)</small></th>
+                <th class="num" data-cesort="vg">Very Good<br/><small style="font-weight:500;opacity:.85">(B2 + Normal)</small></th>
+                <th class="num" data-cesort="totBawah">⬇️ Total<br/>Di Bawah</th>
+                <th class="num" data-cesort="totSamping">↔️ Total<br/>Di Samping</th>
+                <th class="ctr">Aksi</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: TREN HARIAN 2026 ================= -->
     <section id="tab-trend" class="tab-panel">
       <div class="card">
         <div class="card-header">
@@ -818,6 +900,13 @@
           <button class="pill" data-st="TIDAK ADA TEGAKAN">⚪ Tidak Ada Tegakan</button>
         </div>
 
+        <div class="pill-bar" id="spanPosPills">
+          <span style="font-size:0.75rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Filter Posisi:</span>
+          <button class="pill active" data-pos="ALL">🌐 Semua Posisi</button>
+          <button class="pill" data-pos="BAWAH">⬇️ Di Bawah (Critical / Fair)</button>
+          <button class="pill" data-pos="SAMPING">↔️ Di Samping (Poor / Good)</button>
+        </div>
+
         <div class="table-wrap">
           <table id="tblSpans">
             <thead>
@@ -827,11 +916,12 @@
                 <th>Span New Srintami</th>
                 <th class="ctr">Status Span</th>
                 <th class="ctr">Anomali (Di Dalam)</th>
-                <th class="num">Btg Kritis</th>
-                <th class="num">Btg B1</th>
+                <th class="num">Critical<br/><small style="font-weight:500;opacity:.85">(K Bawah)</small></th>
+                <th class="num">Poor<br/><small style="font-weight:500;opacity:.85">(K Samping)</small></th>
+                <th class="num">Fair<br/><small style="font-weight:500;opacity:.85">(B1 Bawah)</small></th>
+                <th class="num">Good<br/><small style="font-weight:500;opacity:.85">(B1 Samping)</small></th>
                 <th class="num">Btg B2</th>
                 <th class="num">Btg Normal</th>
-                <th class="num">Di Dalam (K/B1)</th>
                 <th class="ctr">ID (Val/Non/Dup)</th>
               </tr>
             </thead>
@@ -867,7 +957,11 @@
       segmen: "",
       activeTab: "tab-overview",
       segSort: { col: "k", dir: -1 },
+      cePos: "ALL",
+      ceCritPoorOnly: false,
+      ceSort: { col: "c", dir: -1 },
       spanStatus: "ALL",
+      spanPos: "ALL",
       spanAnomOnly: false,
       spanSearch: "",
       spanPage: 1,
@@ -969,6 +1063,9 @@
         if (STATE.ultg !== "ALL" && sp[0] !== STATE.ultg) return false;
         if (STATE.segmen && !sp[2].toLowerCase().includes(STATE.segmen.toLowerCase())) return false;
         if (STATE.spanStatus !== "ALL" && sp[4] !== STATE.spanStatus) return false;
+        const cCrit = sp[21] || 0, cPoor = sp[22] || 0, cFair = sp[23] || 0, cGood = sp[24] || 0;
+        if (STATE.spanPos === "BAWAH" && (cCrit + cFair === 0)) return false;
+        if (STATE.spanPos === "SAMPING" && (cPoor + cGood === 0)) return false;
         if (STATE.spanAnomOnly && (sp[10] + sp[11] === 0)) return false;
         if (q && !(sp[3].toLowerCase().includes(q) || sp[2].toLowerCase().includes(q) || sp[0].toLowerCase().includes(q))) {
           return false;
@@ -1274,12 +1371,251 @@
       `;
     }
 
-    window.jumpToSpan = function(segName) {
+    window.jumpToSpan = function(segName, posFilter = "ALL") {
       STATE.segmen = segName;
+      STATE.spanPos = posFilter || "ALL";
+      STATE.spanPage = 1;
       document.getElementById("fltSegmenInput").value = segName;
       document.getElementById("spanChartSegSelect").value = segName;
+      document.querySelectorAll("#spanPosPills .pill").forEach((p) => p.classList.toggle("active", p.dataset.pos === STATE.spanPos));
       switchTab("tab-spans");
     };
+
+    /* ================= RENDER TAB 2: COMMON ENEMY (CRITICAL & POOR) ================= */
+    function renderCommonEnemy() {
+      const segs = getFilteredSegments();
+      const pos = STATE.cePos;
+      const tot = segs.reduce((a, s) => {
+        a.c += (s.ce[0] || 0);
+        a.p += (s.ce[1] || 0);
+        a.f += (s.ce[2] || 0);
+        a.g += (s.ce[3] || 0);
+        a.vg += (s.ce[4] || 0);
+        return a;
+      }, { c:0, p:0, f:0, g:0, vg:0 });
+      const totBawah = tot.c + tot.f;
+      const totSamping = tot.p + tot.g;
+      const totKB1 = totBawah + totSamping;
+
+      document.getElementById("kpiCommonEnemy").innerHTML = `
+        <div class="kpi-card k-kritis" style="${pos === 'SAMPING' ? 'opacity:0.45' : ''}">
+          <div class="kpi-label">🔴 Critical (Kritis Bawah)</div>
+          <div class="kpi-val">${fmt(tot.c)}</div>
+          <div class="kpi-sub"><span>⬇️ Posisi Di Bawah</span><span>${pct(tot.c, totBawah)} Bawah</span></div>
+        </div>
+        <div class="kpi-card k-kritis" style="border-top-color:#b91c1c;${pos === 'BAWAH' ? 'opacity:0.45' : ''}">
+          <div class="kpi-label">🟣 Poor (Kritis Samping)</div>
+          <div class="kpi-val" style="color:#b91c1c">${fmt(tot.p)}</div>
+          <div class="kpi-sub"><span>↔️ Posisi Di Samping</span><span>${pct(tot.p, totSamping)} Samping</span></div>
+        </div>
+        <div class="kpi-card k-b1" style="${pos === 'SAMPING' ? 'opacity:0.45' : ''}">
+          <div class="kpi-label">🟠 Fair (B1 Bawah)</div>
+          <div class="kpi-val">${fmt(tot.f)}</div>
+          <div class="kpi-sub"><span>⬇️ Posisi Di Bawah</span><span>${pct(tot.f, totKB1)} K+B1</span></div>
+        </div>
+        <div class="kpi-card k-b2" style="${pos === 'BAWAH' ? 'opacity:0.45' : ''}">
+          <div class="kpi-label">🟡 Good (B1 Samping)</div>
+          <div class="kpi-val">${fmt(tot.g)}</div>
+          <div class="kpi-sub"><span>↔️ Posisi Di Samping</span><span>${pct(tot.g, totKB1)} K+B1</span></div>
+        </div>
+        <div class="kpi-card k-normal">
+          <div class="kpi-label">🟢 Very Good (B2+Normal)</div>
+          <div class="kpi-val">${fmt(tot.vg)}</div>
+          <div class="kpi-sub"><span>⬇️ Bawah: <b>${fmt(totBawah)}</b></span><span>↔️ Samping: <b>${fmt(totSamping)}</b></span></div>
+        </div>
+      `;
+
+      const scoreFn = (s) => {
+        if (pos === "BAWAH") return (s.ce[0] || 0) * 100 + (s.ce[2] || 0);
+        if (pos === "SAMPING") return (s.ce[1] || 0) * 100 + (s.ce[3] || 0);
+        return ((s.ce[0] || 0) + (s.ce[1] || 0)) * 100 + (s.ce[2] || 0) + (s.ce[3] || 0);
+      };
+
+      const top15 = [...segs]
+        .filter((s) => scoreFn(s) > 0)
+        .sort((a, b) => scoreFn(b) - scoreFn(a))
+        .slice(0, 15);
+
+      const posLabel = pos === "BAWAH" ? "Posisi Di Bawah (Critical + Fair)" : pos === "SAMPING" ? "Posisi Di Samping (Poor + Good)" : "Semua Posisi (Critical, Poor, Fair, Good)";
+      document.getElementById("ceTopChartTitle").textContent = `🏆 Top 15 Segmen — ${posLabel}`;
+
+      const dsTop = [];
+      if (pos === "ALL" || pos === "BAWAH") {
+        dsTop.push({ label: "Critical (Kritis Bawah)", data: top15.map((s) => s.ce[0] || 0), backgroundColor: "#991b1b" });
+      }
+      if (pos === "ALL" || pos === "SAMPING") {
+        dsTop.push({ label: "Poor (Kritis Samping)", data: top15.map((s) => s.ce[1] || 0), backgroundColor: "#dc2626" });
+      }
+      if (pos === "ALL" || pos === "BAWAH") {
+        dsTop.push({ label: "Fair (B1 Bawah)", data: top15.map((s) => s.ce[2] || 0), backgroundColor: "#ea580c" });
+      }
+      if (pos === "ALL" || pos === "SAMPING") {
+        dsTop.push({ label: "Good (B1 Samping)", data: top15.map((s) => s.ce[3] || 0), backgroundColor: "#eab308" });
+      }
+
+      destroyChart("ceTopSegmen");
+      STATE.charts.ceTopSegmen = new Chart(document.getElementById("chartCeTopSegmen"), {
+        type: "bar",
+        data: {
+          labels: top15.map((s) => s.s.replace(/^TRS\s+(150|70|275)\s*KV\s+/i, "")),
+          datasets: dsTop,
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
+          plugins: {
+            legend: { position: "top", labels: { color: chartTextColor(), font: { weight: "bold", size: 11 } } },
+            datalabels: {
+              color: chartTextColor(),
+              font: { weight: "bold", size: 10 },
+              anchor: "end",
+              align: "top",
+              formatter: (val, ctx) => {
+                if (ctx.datasetIndex !== ctx.chart.data.datasets.length - 1) return "";
+                const i = ctx.dataIndex;
+                const sum = ctx.chart.data.datasets.reduce((acc, ds) => acc + (ds.data[i] || 0), 0);
+                return sum > 0 ? fmt(sum) : "";
+              },
+            },
+          },
+          scales: {
+            x: { stacked: true, ticks: { color: chartTextColor(), maxRotation: 35, font: { size: 10 } }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+          },
+        },
+      });
+
+      // Chart 2: By ULTG
+      const ultgAgg = {};
+      KNOWN_ULTGS.forEach((u) => (ultgAgg[u] = [0, 0, 0, 0, 0]));
+      segs.forEach((s) => {
+        if (!ultgAgg[s.u]) ultgAgg[s.u] = [0, 0, 0, 0, 0];
+        for (let i = 0; i < 5; i++) ultgAgg[s.u][i] += (s.ce[i] || 0);
+      });
+      const activeUltgs = KNOWN_ULTGS.filter((u) => {
+        if (STATE.ultg !== "ALL") return u === STATE.ultg;
+        if (STATE.wilayah === "Sumsel") return u !== "ULTG BANGKA" && u !== "ULTG BELITUNG";
+        if (STATE.wilayah === "Babel") return u === "ULTG BANGKA" || u === "ULTG BELITUNG";
+        return true;
+      });
+      const dsUltg = [];
+      if (pos === "ALL" || pos === "BAWAH") dsUltg.push({ label: "Critical", data: activeUltgs.map((u) => ultgAgg[u][0]), backgroundColor: "#991b1b" });
+      if (pos === "ALL" || pos === "SAMPING") dsUltg.push({ label: "Poor", data: activeUltgs.map((u) => ultgAgg[u][1]), backgroundColor: "#dc2626" });
+      if (pos === "ALL" || pos === "BAWAH") dsUltg.push({ label: "Fair (B1 Bawah)", data: activeUltgs.map((u) => ultgAgg[u][2]), backgroundColor: "#ea580c" });
+      if (pos === "ALL" || pos === "SAMPING") dsUltg.push({ label: "Good (B1 Samping)", data: activeUltgs.map((u) => ultgAgg[u][3]), backgroundColor: "#eab308" });
+
+      destroyChart("ceByUltg");
+      STATE.charts.ceByUltg = new Chart(document.getElementById("chartCeByUltg"), {
+        type: "bar",
+        data: { labels: activeUltgs.map((u) => u.replace("ULTG ", "")), datasets: dsUltg },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
+          plugins: {
+            legend: { position: "top", labels: { color: chartTextColor(), font: { weight: "bold", size: 11 } } },
+            datalabels: {
+              color: chartTextColor(),
+              font: { weight: "bold", size: 10 },
+              anchor: "end",
+              align: "top",
+              formatter: (val, ctx) => {
+                if (ctx.datasetIndex !== ctx.chart.data.datasets.length - 1) return "";
+                const i = ctx.dataIndex;
+                const sum = ctx.chart.data.datasets.reduce((acc, ds) => acc + (ds.data[i] || 0), 0);
+                return sum > 0 ? fmt(sum) : "";
+              },
+            },
+          },
+          scales: {
+            x: { stacked: true, ticks: { color: chartTextColor(), font: { weight: "bold" } }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: chartTextColor() }, grid: { color: chartGridColor() } },
+          },
+        },
+      });
+
+      renderCommonEnemyTable(segs);
+    }
+
+    function renderCommonEnemyTable(segs) {
+      const q = document.getElementById("searchCeTbl").value.trim().toLowerCase();
+      const pos = STATE.cePos;
+      let rows = segs.map((s) => {
+        const c = s.ce[0] || 0, p = s.ce[1] || 0, f = s.ce[2] || 0, g = s.ce[3] || 0, vg = s.ce[4] || 0;
+        return { u: s.u, s: s.s, c, p, f, g, vg, totBawah: c + f, totSamping: p + g };
+      });
+      if (STATE.ceCritPoorOnly) rows = rows.filter((r) => (r.c + r.p) > 0);
+      if (pos === "BAWAH") rows = rows.filter((r) => r.totBawah > 0);
+      if (pos === "SAMPING") rows = rows.filter((r) => r.totSamping > 0);
+      if (q) rows = rows.filter((r) => r.s.toLowerCase().includes(q) || r.u.toLowerCase().includes(q));
+
+      const { col, dir } = STATE.ceSort;
+      rows.sort((a, b) => {
+        const va = a[col], vb = b[col];
+        if (typeof va === "string") return va.localeCompare(vb) * dir;
+        if (va !== vb) return (va - vb) * dir;
+        return ((b.c + b.p) - (a.c + a.p)) || ((b.f + b.g) - (a.f + a.g));
+      });
+
+      const dimBawah = pos === "SAMPING" ? "opacity:0.35;" : "";
+      const dimSamping = pos === "BAWAH" ? "opacity:0.35;" : "";
+
+      document.querySelector("#tblCommonEnemy tbody").innerHTML = rows.map((r) => `
+        <tr>
+          <td><b>${r.u.replace("ULTG ", "")}</b></td>
+          <td>${r.s}</td>
+          <td class="num" style="${dimBawah}font-weight:800;color:${r.c > 0 ? '#991b1b' : 'inherit'}">${fmt(r.c)}</td>
+          <td class="num" style="${dimSamping}font-weight:800;color:${r.p > 0 ? '#dc2626' : 'inherit'}">${fmt(r.p)}</td>
+          <td class="num" style="${dimBawah}font-weight:700;color:${r.f > 0 ? 'var(--c-b1)' : 'inherit'}">${fmt(r.f)}</td>
+          <td class="num" style="${dimSamping}font-weight:700;color:${r.g > 0 ? 'var(--c-b2)' : 'inherit'}">${fmt(r.g)}</td>
+          <td class="num">${fmt(r.vg)}</td>
+          <td class="num" style="${dimBawah}font-weight:800;background:rgba(220,38,38,0.06)">${fmt(r.totBawah)}</td>
+          <td class="num" style="${dimSamping}font-weight:800;background:rgba(234,88,12,0.06)">${fmt(r.totSamping)}</td>
+          <td class="ctr"><button class="btn btn-outline btn-sm" onclick="jumpToSpan('${r.s.replace(/'/g, "\\'")}', '${pos}')">🔍 Span</button></td>
+        </tr>
+      `).join("");
+
+      const sum = rows.reduce((a, r) => {
+        a.c += r.c; a.p += r.p; a.f += r.f; a.g += r.g; a.vg += r.vg; a.tb += r.totBawah; a.ts += r.totSamping;
+        return a;
+      }, { c:0, p:0, f:0, g:0, vg:0, tb:0, ts:0 });
+
+      document.querySelector("#tblCommonEnemy tfoot").innerHTML = `
+        <tr>
+          <td colspan="2">TOTAL (${rows.length} Segmen)</td>
+          <td class="num">${fmt(sum.c)}</td>
+          <td class="num">${fmt(sum.p)}</td>
+          <td class="num">${fmt(sum.f)}</td>
+          <td class="num">${fmt(sum.g)}</td>
+          <td class="num">${fmt(sum.vg)}</td>
+          <td class="num">${fmt(sum.tb)}</td>
+          <td class="num">${fmt(sum.ts)}</td>
+          <td></td>
+        </tr>
+      `;
+    }
+
+    function exportCeCSV() {
+      const segs = getFilteredSegments();
+      const pos = STATE.cePos;
+      let rows = segs.map((s) => ({
+        u: s.u, s: s.s, c: s.ce[0]||0, p: s.ce[1]||0, f: s.ce[2]||0, g: s.ce[3]||0, vg: s.ce[4]||0,
+      }));
+      if (STATE.ceCritPoorOnly) rows = rows.filter((r) => (r.c + r.p) > 0);
+      if (pos === "BAWAH") rows = rows.filter((r) => (r.c + r.f) > 0);
+      if (pos === "SAMPING") rows = rows.filter((r) => (r.p + r.g) > 0);
+      const header = ["ULTG", "Segmen", "Critical (Kritis Bawah)", "Poor (Kritis Samping)", "Fair (B1 Bawah)", "Good (B1 Samping)", "Very Good (B2+Normal)", "Total Di Bawah", "Total Di Samping"];
+      const lines = [header.join(",")].concat(
+        rows.map((r) => [r.u, `"${r.s}"`, r.c, r.p, r.f, r.g, r.vg, r.c + r.f, r.p + r.g].join(","))
+      );
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Common_Enemy_Tegakan_${pos}_${(STATE.data.meta.curr_date || "export").replace(/\//g, "-")}.csv`;
+      a.click();
+      showToast(`📥 Mengekspor ${fmt(rows.length)} segmen Common Enemy ke CSV`);
+    }
 
     /* ================= RENDER TAB 2: TREND 2026 ================= */
     function getMetricValue(dayArr, metric) {
@@ -1634,21 +1970,25 @@
       const start = (STATE.spanPage - 1) * STATE.spanPageSize;
       const pageRows = filtered.slice(start, start + STATE.spanPageSize);
 
-      document.querySelector("#tblSpans tbody").innerHTML = pageRows.map((sp) => `
+      document.querySelector("#tblSpans tbody").innerHTML = pageRows.map((sp) => {
+        const cCrit = sp[21] || 0, cPoor = sp[22] || 0, cFair = sp[23] || 0, cGood = sp[24] || 0;
+        return `
         <tr>
           <td><b>${sp[0].replace("ULTG ", "")}</b></td>
           <td>${sp[2]}</td>
           <td><b>${sp[3]}</b></td>
           <td class="ctr">${statusBadge(sp[4])}</td>
           <td class="ctr">${statusBadge(sp[5])}</td>
-          <td class="num" style="font-weight:800;color:${sp[6]>0?'var(--c-kritis)':'inherit'}">${fmt(sp[6])}</td>
-          <td class="num" style="font-weight:700;color:${sp[7]>0?'var(--c-b1)':'inherit'}">${fmt(sp[7])}</td>
+          <td class="num" style="font-weight:800;color:${cCrit>0?'#991b1b':'inherit'}">${fmt(cCrit)}</td>
+          <td class="num" style="font-weight:800;color:${cPoor>0?'#dc2626':'inherit'}">${fmt(cPoor)}</td>
+          <td class="num" style="font-weight:700;color:${cFair>0?'var(--c-b1)':'inherit'}">${fmt(cFair)}</td>
+          <td class="num" style="font-weight:700;color:${cGood>0?'var(--c-b2)':'inherit'}">${fmt(cGood)}</td>
           <td class="num">${fmt(sp[8])}</td>
           <td class="num">${fmt(sp[9])}</td>
-          <td class="num">${sp[10]}/${sp[11]}</td>
           <td class="ctr">${sp[18]} / ${sp[19]} / ${sp[20]}</td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
 
       const endIdx = Math.min(start + STATE.spanPageSize, filtered.length);
       document.getElementById("pagerInfo").textContent =
@@ -1662,6 +2002,7 @@
     function renderActiveTab() {
       if (!STATE.data) return;
       if (STATE.activeTab === "tab-overview") renderOverview();
+      else if (STATE.activeTab === "tab-ce") renderCommonEnemy();
       else if (STATE.activeTab === "tab-trend") renderTrend();
       else if (STATE.activeTab === "tab-validasi") renderValidasi();
       else if (STATE.activeTab === "tab-spans") renderSpans();
@@ -1796,6 +2137,7 @@
             toInt(r[10]), toInt(r[11]), toInt(r[12]), toInt(r[13]),
             toInt(r[15]), toInt(r[16]), toInt(r[17]), toInt(r[18]),
             valTot, nonValTot, dupTot,
+            toInt(r[39]), toInt(r[40]), toInt(r[41]), toInt(r[42]), toInt(r[43]),
           ]);
           const key = u + "||" + s;
           const a = asetAgg[key] || (asetAgg[key] = { spans:0, id_tot:0, val:0, nonval:0, anom:[0,0,0,0] });
@@ -1897,11 +2239,11 @@
 
     function exportSpansCSV() {
       const rows = getFilteredSpans();
-      const header = ["ULTG", "Wilayah", "Segmen", "Span", "Status Span", "Status Anomali", "Btg Kritis", "Btg B1", "Btg B2", "Btg Normal", "Anom Kritis", "Anom B1", "ID Val", "ID NonVal", "ID Dup"];
+      const header = ["ULTG", "Wilayah", "Segmen", "Span", "Status Span", "Status Anomali", "Critical (K Bawah)", "Poor (K Samping)", "Fair (B1 Bawah)", "Good (B1 Samping)", "Btg B2", "Btg Normal", "ID Val", "ID NonVal", "ID Dup"];
       const lines = [header.join(",")].concat(
         rows.map((sp) => [
           sp[0], sp[1], `"${sp[2]}"`, `"${sp[3]}"`, sp[4], sp[5],
-          sp[6], sp[7], sp[8], sp[9], sp[10], sp[11], sp[18], sp[19], sp[20],
+          sp[21]||0, sp[22]||0, sp[23]||0, sp[24]||0, sp[8], sp[9], sp[18], sp[19], sp[20],
         ].join(","))
       );
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -1954,17 +2296,24 @@
         STATE.wilayah = "ALL";
         STATE.ultg = "ALL";
         STATE.segmen = "";
+        STATE.cePos = "ALL";
+        STATE.ceCritPoorOnly = false;
         STATE.spanStatus = "ALL";
+        STATE.spanPos = "ALL";
         STATE.spanAnomOnly = false;
         STATE.spanSearch = "";
         STATE.spanPage = 1;
         document.getElementById("fltWilayah").value = "ALL";
         document.getElementById("fltSegmenInput").value = "";
         document.getElementById("searchSegmenTbl").value = "";
+        document.getElementById("searchCeTbl").value = "";
+        document.getElementById("chkCeCritPoorOnly").checked = false;
         document.getElementById("searchValTbl").value = "";
         document.getElementById("searchSpanTbl").value = "";
         document.getElementById("chkSpanAnomOnly").checked = false;
+        document.querySelectorAll("#cePosPills .pill").forEach((p) => p.classList.toggle("active", p.dataset.pos === "ALL"));
         document.querySelectorAll("#spanStatusPills .pill").forEach((p) => p.classList.toggle("active", p.dataset.st === "ALL"));
+        document.querySelectorAll("#spanPosPills .pill").forEach((p) => p.classList.toggle("active", p.dataset.pos === "ALL"));
         populateFilters();
         renderActiveTab();
       });
@@ -1973,6 +2322,28 @@
       document.getElementById("chkUltgNormal").addEventListener("change", renderOverview);
       document.getElementById("chkCeVeryGood").addEventListener("change", renderOverview);
       document.getElementById("searchSegmenTbl").addEventListener("input", () => renderSegmenTable(getFilteredSegments()));
+
+      document.querySelectorAll("#cePosPills .pill").forEach((p) => {
+        p.addEventListener("click", () => {
+          STATE.cePos = p.dataset.pos;
+          document.querySelectorAll("#cePosPills .pill").forEach((x) => x.classList.toggle("active", x === p));
+          renderCommonEnemy();
+        });
+      });
+      document.getElementById("chkCeCritPoorOnly").addEventListener("change", (e) => {
+        STATE.ceCritPoorOnly = e.target.checked;
+        renderCommonEnemy();
+      });
+      document.getElementById("searchCeTbl").addEventListener("input", () => renderCommonEnemyTable(getFilteredSegments()));
+      document.getElementById("btnExportCeCsv").addEventListener("click", exportCeCSV);
+      document.querySelectorAll("#tblCommonEnemy thead th[data-cesort]").forEach((th) => {
+        th.addEventListener("click", () => {
+          const col = th.dataset.cesort;
+          if (STATE.ceSort.col === col) STATE.ceSort.dir *= -1;
+          else { STATE.ceSort.col = col; STATE.ceSort.dir = -1; }
+          renderCommonEnemyTable(getFilteredSegments());
+        });
+      });
 
       document.querySelectorAll("#tblSegmen thead th[data-sort]").forEach((th) => {
         th.addEventListener("click", () => {
@@ -2005,6 +2376,14 @@
           STATE.spanStatus = p.dataset.st;
           STATE.spanPage = 1;
           document.querySelectorAll("#spanStatusPills .pill").forEach((x) => x.classList.toggle("active", x === p));
+          renderSpans();
+        });
+      });
+      document.querySelectorAll("#spanPosPills .pill").forEach((p) => {
+        p.addEventListener("click", () => {
+          STATE.spanPos = p.dataset.pos;
+          STATE.spanPage = 1;
+          document.querySelectorAll("#spanPosPills .pill").forEach((x) => x.classList.toggle("active", x === p));
           renderSpans();
         });
       });
