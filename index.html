@@ -7,7 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23FFF200'/%3E%3Cpath d='M8 22 Q20 15 32 22 T56 22' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpath d='M8 33 Q20 26 32 33 T56 33' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpath d='M8 44 Q20 37 32 44 T56 44' stroke='%2300AEEF' stroke-width='4.5' fill='none'/%3E%3Cpolygon points='36,6 18,35 31,35 24,58 46,27 33,27' fill='%23ED1C24'/%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-  <script src="./data/tegakan_data.js?v=20261217-1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="./data/tegakan_data.js?v=20261217-2"></script>
   <style>
     :root {
       --bg-page: #f0f5fa;
@@ -684,6 +685,7 @@
           <div class="card-controls">
             <label class="chk"><input type="checkbox" id="chkCeCritPoorOnly" /> Hanya Critical &amp; Poor (&gt; 0)</label>
             <input type="text" id="searchCeTbl" placeholder="Cari segmen / ULTG..." />
+            <button class="btn btn-outline btn-sm" id="btnExportCeXlsx" style="border-color:#16a34a;color:#15803d;">📊 Export Excel</button>
             <button class="btn btn-outline btn-sm" id="btnExportCeCsv">📥 Export CSV</button>
           </div>
         </div>
@@ -887,7 +889,9 @@
           <div class="card-controls">
             <label class="chk"><input type="checkbox" id="chkSpanAnomOnly" /> Hanya Anomali Di Dalam</label>
             <input type="text" id="searchSpanTbl" placeholder="Cari nomor span / segmen..." />
-            <button class="btn btn-outline btn-sm" id="btnExportSpanCsv">📥 Export CSV</button>
+            <button class="btn btn-outline btn-sm" id="btnExportSpanXlsx" style="border-color:#16a34a;color:#15803d;">📊 Excel (Filter)</button>
+            <button class="btn btn-outline btn-sm" id="btnExportAllSpanXlsx" style="background:#15803d;color:#ffffff;border-color:#15803d;">📊 Excel (Seluruh Span)</button>
+            <button class="btn btn-outline btn-sm" id="btnExportSpanCsv">📥 CSV</button>
           </div>
         </div>
 
@@ -2254,6 +2258,129 @@
       showToast(`📥 Mengekspor ${fmt(rows.length)} baris span ke CSV`);
     }
 
+    function mapSpanToExcelRow(sp, idx) {
+      const cCrit = sp[21] || 0, cPoor = sp[22] || 0, cFair = sp[23] || 0, cGood = sp[24] || 0, cVg = sp[25] || 0;
+      return {
+        "No": idx + 1,
+        "ULTG": sp[0],
+        "Wilayah": sp[1],
+        "Segmen / Penghantar": sp[2],
+        "Span New Srintami": sp[3],
+        "Status Span": sp[4],
+        "Anomali (Di Dalam)": sp[5],
+        "Critical (K Bawah)": cCrit,
+        "Poor (K Samping)": cPoor,
+        "Fair (B1 Bawah)": cFair,
+        "Good (B1 Samping)": cGood,
+        "Very Good (B2+Normal)": cVg,
+        "Total Di Bawah (C+F)": cCrit + cFair,
+        "Total Di Samping (P+G)": cPoor + cGood,
+        "Btg Kritis": sp[6],
+        "Btg Bahaya I": sp[7],
+        "Btg Bahaya II": sp[8],
+        "Btg Normal": sp[9],
+        "ID Validated": sp[18],
+        "ID Non-Validated": sp[19],
+        "ID Duplikat": sp[20],
+      };
+    }
+
+    function autoFitColumns(ws, rows) {
+      if (!rows.length) return;
+      const keys = Object.keys(rows[0]);
+      ws["!cols"] = keys.map((k) => {
+        let maxLen = k.length;
+        for (let i = 0; i < Math.min(rows.length, 300); i++) {
+          const val = rows[i][k];
+          const len = val !== undefined && val !== null ? String(val).length : 0;
+          if (len > maxLen) maxLen = len;
+        }
+        return { wch: Math.min(Math.max(maxLen + 2, 10), 42) };
+      });
+    }
+
+    function exportSpansExcel(allSpans = false) {
+      if (typeof XLSX === "undefined") {
+        showToast("⚠️ Library Excel belum termuat, periksa koneksi internet.", 4000);
+        return;
+      }
+      const source = allSpans
+        ? [...STATE.data.spans]
+        : getFilteredSpans().sort((a, b) => (b[6] * 1000 + b[7]) - (a[6] * 1000 + a[7]));
+      const spanRows = source.map((sp, i) => mapSpanToExcelRow(sp, i));
+      const wb = XLSX.utils.book_new();
+      const wsSpans = XLSX.utils.json_to_sheet(spanRows);
+      autoFitColumns(wsSpans, spanRows);
+      XLSX.utils.book_append_sheet(wb, wsSpans, allSpans ? "SELURUH SPAN" : "DETAIL SPAN FILTER");
+
+      if (allSpans) {
+        const segRows = STATE.data.segments.map((s, i) => ({
+          "No": i + 1,
+          "ULTG": s.u,
+          "Wilayah": s.w,
+          "Segmen / Penghantar": s.s,
+          "Jml Span": s.spans,
+          "Critical (K Bawah)": s.ce[0] || 0,
+          "Poor (K Samping)": s.ce[1] || 0,
+          "Fair (B1 Bawah)": s.ce[2] || 0,
+          "Good (B1 Samping)": s.ce[3] || 0,
+          "Very Good (B2+Normal)": s.ce[4] || 0,
+          "Total Di Bawah": (s.ce[0] || 0) + (s.ce[2] || 0),
+          "Total Di Samping": (s.ce[1] || 0) + (s.ce[3] || 0),
+          "Kritis": s.k,
+          "Bahaya I": s.b1,
+          "Bahaya II": s.b2,
+          "Normal": s.n,
+        }));
+        const wsSeg = XLSX.utils.json_to_sheet(segRows);
+        autoFitColumns(wsSeg, segRows);
+        XLSX.utils.book_append_sheet(wb, wsSeg, "REKAP SEGMEN");
+      }
+
+      const dt = (STATE.data.meta.curr_date || "export").replace(/\//g, "-");
+      const fname = allSpans
+        ? `Seluruh_Span_Tegakan_UPT_PLM_${dt}.xlsx`
+        : `Detail_Span_Filter_${dt}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      showToast(`📊 Berhasil download Excel (${fmt(spanRows.length)} span): ${fname}`);
+    }
+
+    function exportCeExcel() {
+      if (typeof XLSX === "undefined") {
+        showToast("⚠️ Library Excel belum termuat, periksa koneksi internet.", 4000);
+        return;
+      }
+      const segs = getFilteredSegments();
+      const pos = STATE.cePos;
+      let rows = segs.map((s) => ({
+        u: s.u, s: s.s, c: s.ce[0]||0, p: s.ce[1]||0, f: s.ce[2]||0, g: s.ce[3]||0, vg: s.ce[4]||0,
+      }));
+      if (STATE.ceCritPoorOnly) rows = rows.filter((r) => (r.c + r.p) > 0);
+      if (pos === "BAWAH") rows = rows.filter((r) => (r.c + r.f) > 0);
+      if (pos === "SAMPING") rows = rows.filter((r) => (r.p + r.g) > 0);
+
+      const excelRows = rows.map((r, i) => ({
+        "No": i + 1,
+        "ULTG": r.u,
+        "Segmen / Penghantar": r.s,
+        "Critical (Kritis Bawah)": r.c,
+        "Poor (Kritis Samping)": r.p,
+        "Fair (B1 Bawah)": r.f,
+        "Good (B1 Samping)": r.g,
+        "Very Good (B2+Normal)": r.vg,
+        "Total Di Bawah": r.c + r.f,
+        "Total Di Samping": r.p + r.g,
+      }));
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(excelRows);
+      autoFitColumns(ws, excelRows);
+      XLSX.utils.book_append_sheet(wb, ws, "COMMON ENEMY");
+      const dt = (STATE.data.meta.curr_date || "export").replace(/\//g, "-");
+      const fname = `Common_Enemy_Tegakan_${pos}_${dt}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      showToast(`📊 Berhasil download Excel (${fmt(excelRows.length)} segmen): ${fname}`);
+    }
+
     /* ================= EVENT BINDINGS ================= */
     function init() {
       if (!STATE.data) {
@@ -2335,6 +2462,7 @@
         renderCommonEnemy();
       });
       document.getElementById("searchCeTbl").addEventListener("input", () => renderCommonEnemyTable(getFilteredSegments()));
+      document.getElementById("btnExportCeXlsx").addEventListener("click", exportCeExcel);
       document.getElementById("btnExportCeCsv").addEventListener("click", exportCeCSV);
       document.querySelectorAll("#tblCommonEnemy thead th[data-cesort]").forEach((th) => {
         th.addEventListener("click", () => {
@@ -2389,6 +2517,8 @@
       });
       document.getElementById("btnPrevPage").addEventListener("click", () => { if (STATE.spanPage > 1) { STATE.spanPage--; renderSpans(); } });
       document.getElementById("btnNextPage").addEventListener("click", () => { STATE.spanPage++; renderSpans(); });
+      document.getElementById("btnExportSpanXlsx").addEventListener("click", () => exportSpansExcel(false));
+      document.getElementById("btnExportAllSpanXlsx").addEventListener("click", () => exportSpansExcel(true));
       document.getElementById("btnExportSpanCsv").addEventListener("click", exportSpansCSV);
 
       document.getElementById("btnCopyWA").addEventListener("click", async () => {
