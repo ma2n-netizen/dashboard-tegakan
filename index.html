@@ -8,7 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="./data/tegakan_data.js?v=20261217-2"></script>
+  <script src="./data/tegakan_data.js?v=20261217-3"></script>
   <style>
     :root {
       --bg-page: #f0f5fa;
@@ -2221,6 +2221,45 @@
           STATE.data.segments = segments;
           STATE.data.spans = spans;
           if (harian.length > 0) STATE.data.harian = harian;
+          // Cek apakah ada selisih Fair/Good/VG antara LAPORAN dan REKAP ASET; jika ada, lengkapi dari PERIODE SEKARANG
+          const lapF = segments.reduce((a, s) => a + (s.ce[2] || 0), 0);
+          const spF = spans.reduce((a, sp) => a + (sp[23] || 0), 0);
+          if (lapF !== spF && gids.periode_sekarang) {
+            try {
+              showToast("Melengkapi span yang belum terdaftar di REKAP ASET dari PERIODE SEKARANG...");
+              const psTxt = await fetch(base + gids.periode_sekarang).then((r) => r.text());
+              const psRows = parseCSV(psTxt);
+              const existingSp = new Set(spans.map((sp) => sp[3]));
+              const agg = {};
+              for (let i = 1; i < psRows.length; i++) {
+                const r = psRows[i];
+                if (r.length < 26) continue;
+                const sp = (r[1] || "").trim();
+                if (!sp || existingSp.has(sp)) continue;
+                const u = (r[3] || "").trim(), seg = (r[5] || "").trim();
+                if (!KNOWN_ULTGS.includes(u) || !seg) continue;
+                const pos = (r[15] || "").trim().toUpperCase(), jml = toInt(r[22]), st = (r[25] || "").trim().toUpperCase();
+                const vf = (r[58] || "").trim().toUpperCase(), df = (r[41] || "").trim().toUpperCase();
+                const k = u + "||" + seg + "||" + sp;
+                const m = agg[k] || (agg[k] = { u, seg, sp, bk:0, bb1:0, bb2:0, bn:0, ak:0, ab1:0, ab2:0, an:0, ik:0, ib1:0, ib2:0, in_:0, val:0, nv:0, dup:0, c:0, p:0, f:0, g:0, vg:0 });
+                if (st === "KRITIS") { m.bk += jml; m.ik++; if (pos === "DI DALAM") { m.ak += jml; m.c += jml; } else if (pos === "DI SAMPING") m.p += jml; }
+                else if (st === "BAHAYA_I") { m.bb1 += jml; m.ib1++; if (pos === "DI DALAM") { m.ab1 += jml; m.f += jml; } else if (pos === "DI SAMPING") m.g += jml; }
+                else if (st === "BAHAYA_II") { m.bb2 += jml; m.ib2++; m.vg += jml; if (pos === "DI DALAM") m.ab2 += jml; }
+                else if (st === "NORMAL") { m.bn += jml; m.in_++; m.vg += jml; if (pos === "DI DALAM") m.an += jml; }
+                if (vf === "VALIDATED") m.val++; else if (vf === "NON VALIDATED") m.nv++;
+                if (df === "DUPLICATE") m.dup++;
+              }
+              Object.values(agg).forEach((m) => {
+                const w = (m.u === "ULTG BANGKA" || m.u === "ULTG BELITUNG") ? "Babel" : "Sumsel";
+                const stSp = m.ik > 0 ? "KRITIS" : m.ib1 > 0 ? "BAHAYA_I" : m.ib2 > 0 ? "BAHAYA_II" : m.in_ > 0 ? "NORMAL" : "TIDAK ADA TEGAKAN";
+                const stAn = m.ak > 0 ? "KRITIS" : m.ab1 > 0 ? "BAHAYA_I" : m.ab2 > 0 ? "BAHAYA_II" : m.an > 0 ? "NORMAL" : "TIDAK ADA TEGAKAN";
+                spans.push([m.u, w, m.seg, m.sp, stSp, stAn, m.bk, m.bb1, m.bb2, m.bn, m.ak, m.ab1, m.ab2, m.an, m.ik, m.ib1, m.ib2, m.in_, m.val, m.nv, m.dup, m.c, m.p, m.f, m.g, m.vg]);
+              });
+              STATE.data.spans = spans;
+            } catch (psErr) {
+              console.warn("Skip PERIODE SEKARANG fallback:", psErr);
+            }
+          }
           STATE.data.meta.prev_date = (lapRows[0][2] || "").trim();
           STATE.data.meta.curr_date = (lapRows[0][6] || "").trim();
           STATE.data.meta.display_date = (lapRows[0][43] || STATE.data.meta.curr_date).trim();
